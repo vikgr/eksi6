@@ -15,8 +15,8 @@
 | 9 | **Which DS-600 switches are CH3 and CH4** (read in the Serial Monitor) | ARM and turtle/rabbit mapping | ⏳ at first test |
 | 10 | **Track width**: centre of left wheel to centre of right wheel | Confirms turning geometry (≈ 1:1 looks good) | ⏳ open |
 | 11 | ~~Wheel spacing~~ → as built: ~240 mm pitch, wheels outside the 830 mm frame | Turning ratio ≈ 1, good | ✅ done |
-| 13 | **Where will it drive?** Floors only, or outdoor paths? Steepest slope? Does it need to turn on the spot when loaded? | Turning, braking and tyre choice for 250 kg | ⏳ open |
 | 12 | ~~Numbering~~ 1–3 left (front → rear), 4–6 right ✅ · "OK" marks = power-on test only, **learning still to do** (see build steps) | Direction setup | ✅ answered |
+| 13 | **Where will it drive?** Floors only, or outdoor paths? Steepest slope? Does it need to turn on the spot when loaded? | Turning, braking and tyre choice for 250 kg | ⏳ open |
 
 ## 🔧 Build / test steps
 
