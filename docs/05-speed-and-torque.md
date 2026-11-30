@@ -90,7 +90,7 @@ Assumptions (rough, to verify): platform ~30 kg + 250 kg load = **280 kg, ~47 kg
    - **Lower the middle axle 5–8 mm.** The middle wheels then carry most of the weight and the outer wheels scrub much less (roughly halves the force).
    - **Turn in arcs**, not on the spot. The firmware can enforce this under load later.
    - Harder, smoother tyres scrub less (but grip less too).
-3. **The controller current limit is now critical.** It decides slopes and turning. Please find it on the sticker or in the listing.
+3. **Controller current.** Advertised only as 350 W. At 36 V that is ~10 A continuous; such controllers usually limit at ~15–18 A. **Planning value: 15 A** → straight driving, 5 % slopes and arc turns ok; spot turns with 250 kg not. Verify with an inline DC wattmeter (100 A type) in the battery line, which also measures energy use.
 4. **Stopping is the bigger safety question.** These controllers coast when the throttle drops, and 280 kg at 5 km/h rolls about 3 m on a flat floor, further downhill. A loaded platform also needs to stay put on a slope. Options to decide later:
    - controllers with regenerative / electronic braking (EABS)
    - electromagnetic parking brakes
