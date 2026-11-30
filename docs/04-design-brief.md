@@ -14,6 +14,7 @@
 | Colours | **Grey** body, **orange** accents (trim, bumpers, rims) |
 | Look | Industrial, like professional material-handling equipment (see concept) |
 | Speed | **Max 5 km/h.** Turtle ~2.5 km/h, rabbit ~5 km/h, smooth start/stop ([05](05-speed-and-torque.md)) |
+| Payload | **50 kg** (load check in [05](05-speed-and-torque.md): enough margin) |
 | Priority | **Maximum torque at low speed** |
 | Power | 2–4× Makita 18 V (36 V), later Milwaukee M18 ([06](06-power-system.md)) |
 

@@ -67,6 +67,26 @@ What turtle and rabbit do in practice:
 2. **Keep the full current available.** The trigger controls speed, not force.
 3. **Later: hold the speed under load (closed loop).** The ESP32 measures wheel speed and adds throttle when the load slows the wheels, up to the controller's current limit. That is how full torque is delivered on a slope or with a heavy load.
 
+## Load check: 50 kg payload
+
+![Load check](diagrams/load-check.svg)
+
+Assumptions (rough, to verify): platform ~30 kg (frame, 6 hub motors, controllers, 2 packs) + 50 kg load = **80 kg**. Wheel radius 82.5 mm. Hoverboard motor ≈ 0.6–0.7 Nm per amp.
+
+| Per side (3 wheels) | Force |
+|---|---|
+| Rolling on a flat floor | ~12 N |
+| Smooth start (1.5 km/h per s) | ~17 N |
+| 10 % slope + rolling | ~51 N |
+| **Turning on the spot** (skid steer, concrete) | **~160 N**, the worst case |
+| **Available** at 10 A per controller | ~218 N |
+| **Available** at 15 A per controller | ~345 N |
+
+- **50 kg is fine.** Even the hardest case, turning on the spot, needs less than the motors can give at a modest 10 A.
+- Turning on the spot is what loads the motors most. On grippy surfaces, a gentle curve is easier on the motors than a spin in place.
+- Energy: on flat ground at 5 km/h with 50 kg, expect about 80–120 W, so roughly 1.5 h on 2 packs. Measure it in the first loaded test.
+- Once the current limit is known (sticker or shop listing), these numbers can be confirmed.
+
 ## Wheel speed table
 
 | Wheel (hoverboard) | Diameter | 2.5 km/h | 5 km/h |
