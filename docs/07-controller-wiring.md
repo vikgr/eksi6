@@ -90,4 +90,4 @@ Two candidates, to measure with a multimeter (frequency/Hz mode) or a logic anal
 - **Reverse speed.** Many of these controllers limit reverse speed (e.g. to 50 %). If reverse feels slow, the firmware can compensate.
 - **Throttle range.** The manual doesn't say; typical is ~0.8 V start to ~4.2 V full. Our ESP32 gives up to 3.2 V, which is plenty for 5 km/h.
 - **Brake behaviour.** "Braking power failure" means the brake input cuts motor power (it may not actively brake). The firmware holds it on whenever the platform is disarmed and standing still.
-- **Controller label.** It still needs to be photographed: voltage range, current limit and undervoltage cutoff.
+- **Current and undervoltage cutoff.** Not on the box or the housing label. Measure the current with an inline wattmeter; find the cutoff by watching the battery voltage when the controllers stop on an almost empty pack.
