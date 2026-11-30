@@ -10,7 +10,7 @@
 |---|---|
 | Purpose | Cargo platform: carry all kinds of goods |
 | Deck | **400 × 800 mm**, completely flat, nothing sticking out above it |
-| Wheels | 6× hoverboard hub-motor wheels (probably 6.5″, to measure), 3 per side, skid steer |
+| Wheels | 6× hoverboard hub-motor wheels, 6.5″ (measured ≈ 165 mm), 3 per side, skid steer |
 | Colours | **Grey** body, **orange** accents (trim, bumpers, rims) |
 | Look | Industrial, like professional material-handling equipment (see concept) |
 | Speed | **Max 5 km/h.** Turtle ~2.5 km/h, rabbit ~5 km/h, smooth start/stop ([05](05-speed-and-torque.md)) |

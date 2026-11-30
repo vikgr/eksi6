@@ -71,7 +71,7 @@ What turtle and rabbit do in practice:
 
 | Wheel (hoverboard) | Diameter | 2.5 km/h | 5 km/h |
 |---|---|---|---|
-| 6.5″ | ~165 mm | ~80 rpm | ~160 rpm |
+| **6.5″ (ours, measured)** | **~165 mm** | **~80 rpm (1.3 turns/s)** | **~161 rpm (2.7 turns/s)** |
 | 8″ | ~200 mm | ~66 rpm | ~133 rpm |
 | 10″ | ~254 mm | ~52 rpm | ~104 rpm |
 

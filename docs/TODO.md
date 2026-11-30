@@ -4,7 +4,7 @@
 
 | # | What | Why it matters | Status |
 |---|---|---|---|
-| 1 | **Wheel diameter**: measure the tyre outside diameter (probably 6.5″ ≈ 165 mm) | Sets the rpm for 2.5 and 5 km/h | ⏳ open |
+| 1 | ~~Wheel diameter~~ → measured ≈ 165 mm (6.5″) | 2.5 km/h ≈ 80 rpm, 5 km/h ≈ 160 rpm | ✅ done |
 | 2 | ~~Controller terminal photo~~ → manual received, wires mapped ([07](07-controller-wiring.md)) | Throttle green, reverse white, brake white, switch lock | ✅ done |
 | 3 | **Controller label photo** (the sticker on the controller housing): model, voltage range, current limit in amps | The current limit sets the maximum torque | ⏳ open |
 | 4 | **Instrument wire test**: with one wheel spinning, measure the fine green instrument wire (V and Hz) at 2 speeds | Speed feedback for holding speed under load | ⏳ open |

@@ -36,8 +36,9 @@ const int PIN_VMID = 2;   // ADC1_CH1, divider from the middle of string 1 (lowe
 // ---------- speed modes ----------
 const float KMH_TURTLE = 2.5f;
 const float KMH_RABBIT = 5.0f;   // absolute maximum, never exceeded
+const float WHEEL_DIAMETER_M = 0.165f;  // measured: ~16.5 cm (6.5" hoverboard wheel)
 // Throttle (0..1 of usable DAC range) that gives KMH_RABBIT on the wheels. Calibrate on stands:
-// 6.5" wheel: 2.5 km/h ~ 80 rpm, 5 km/h ~ 160 rpm.
+// 165 mm wheel: 2.5 km/h = 80 rpm (1.34 turns/s), 5 km/h = 161 rpm (2.68 turns/s).
 const float OUT_AT_RABBIT = 0.30f;
 
 // ---------- motion profile (smooth start / smooth stop) ----------
