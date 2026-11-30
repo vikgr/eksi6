@@ -55,7 +55,7 @@ See [docs/TODO.md](docs/TODO.md) for open inputs and next steps.
 
 ## Status
 
-- [x] Motors and controllers mounted
+- [x] Frame welded (830 × ~400 mm), motors and 6 controllers mounted
 - [x] Wiring plan, diagrams, first-test firmware
 - [ ] Controller terminal labels confirmed (VR/SV, Z/F, EL, BK)
 - [ ] First bench test (one motor, potentiometer)

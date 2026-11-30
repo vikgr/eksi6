@@ -6,15 +6,16 @@
 |---|---|---|---|
 | 1 | ~~Wheel diameter~~ → measured ≈ 165 mm (6.5″) | 2.5 km/h ≈ 80 rpm, 5 km/h ≈ 160 rpm | ✅ done |
 | 2 | ~~Controller terminal photo~~ → manual received, wires mapped ([07](07-controller-wiring.md)) | Throttle green, reverse white, brake white, switch lock | ✅ done |
-| 3 | **Controller label photo** (the sticker on the controller housing): model, voltage range, current limit in amps | The current limit sets the maximum torque | ⏳ open |
+| 3 | Controller type seen in the photo: **36/48 V, 350 W dual-mode**. Still needed: **current limit (A)** and **undervoltage cutoff** from the sticker or the shop listing | The current limit sets the maximum torque | ⏳ partly |
 | 4 | **Instrument wire test**: with one wheel spinning, measure the fine green instrument wire (V and Hz) at 2 speeds | Speed feedback for holding speed under load | ⏳ open |
 | 5 | ~~Battery~~ → 2× Makita 18 V 5 Ah in series (later 4, Milwaukee on a new model); has adapters for both | Power system designed ([06](06-power-system.md)) | ✅ done |
 | 6 | ~~Deck size~~ 400 × 800 mm ✅ · still open: **max payload** in kg, **ground clearance** | Frame design, torque check | ⏳ partly |
 | 7 | ~~Concept image~~ | Added as `docs/images/eksi6-concept.png` | ✅ done |
 | 8 | **First-test parts on hand?** Buck ≥60 V, **3×** 2N7000, 3× 100 Ω, 3× 100 kΩ, 2× 1 kΩ, battery dividers (2× 100 kΩ + 2× 6.8 kΩ), 100 nF caps, 40 A fuse, 2 A fuse, e-stop, 10 kΩ pot | Needed for the first power-up | ⏳ open |
 | 9 | **Which DS-600 switches are CH3 and CH4** (read in the Serial Monitor) | ARM and turtle/rabbit mapping | ⏳ at first test |
-| 10 | **Controller undervoltage cutoff** (if on the label) | Should be below 30 V so the firmware stops first | ⏳ open |
-| 11 | **Wheel spacing decision**: close together (190 mm pitch, turns easily) or spread like the concept? | Skid-steer turning ([04](04-design-brief.md)) | ⏳ open |
+| 10 | **Track width**: centre of left wheel to centre of right wheel | Confirms turning geometry (≈ 1:1 looks good) | ⏳ open |
+| 11 | ~~Wheel spacing~~ → as built: ~240 mm pitch, wheels outside the 830 mm frame | Turning ratio ≈ 1, good | ✅ done |
+| 12 | **"OK" marks on the controllers**: does it mean the learning procedure is done? And which numbers (1–6) are left / right? | Wiring and direction setup | ⏳ open |
 
 ## 🔧 Build / test steps
 
@@ -49,3 +50,4 @@
 - [x] Concept image, deck 400 × 800 mm, top layout and skid-steer geometry
 - [x] Power system: Makita 2S / 2S2P, per-pack low-voltage protection in firmware
 - [x] Controller wiring mapped from the manual; brake line in firmware (D13)
+- [x] Wheel 165 mm, frame 830 mm, as-built layout

@@ -9,7 +9,7 @@
 | Item | Decision |
 |---|---|
 | Purpose | Cargo platform: carry all kinds of goods |
-| Deck | **400 × 800 mm**, completely flat, nothing sticking out above it |
+| Deck | **~400 × 830 mm** (frame measured 83 cm), completely flat, nothing sticking out above it |
 | Wheels | 6× hoverboard hub-motor wheels, 6.5″ (measured ≈ 165 mm), 3 per side, skid steer |
 | Colours | **Grey** body, **orange** accents (trim, bumpers, rims) |
 | Look | Industrial, like professional material-handling equipment (see concept) |
@@ -17,7 +17,16 @@
 | Priority | **Maximum torque at low speed** |
 | Power | 2–4× Makita 18 V (36 V), later Milwaukee M18 ([06](06-power-system.md)) |
 
-## Top layout (proposal)
+## As built (30 Nov 2026)
+
+![Build status](images/build-2026-11-30.jpg)
+
+- **Frame:** welded galvanised slotted steel channel, **830 mm** long, about 400 mm wide, one cross member.
+- **Wheels:** 3 per side, mounted **outside** the frame, about **240 mm** apart (wheelbase ~480 mm).
+- **Controllers:** 6× brushless **36 V / 48 V, 350 W dual-mode** (Hall or sensorless, automatic identification), numbered 1–6.
+- **Already on hand:** green power distribution block, Makita battery adapter, ESP32 on its screw-terminal expansion board.
+
+## Top layout (as built)
 
 ![Top layout](diagrams/layout-top.svg)
 
@@ -42,12 +51,11 @@ A 6-wheel skid steer turns by dragging its wheels sideways. The longer the wheel
 | Layout | Wheelbase (front–rear axle) | Track (left–right) | Ratio | Turning |
 |---|---|---|---|---|
 | Wheels spread to the deck ends (like the concept render) | ~600 mm | ~340 mm | 1.8 | heavy, scrubs tyres |
-| **Wheels close together, 190 mm pitch (proposal)** | **~380 mm** | **~340 mm** | **1.1** | **good** |
-| Wheels outside the body (wider track) | ~380 mm | ~460 mm | 0.8 | best, but wheels stick out |
+| Wheels close together, 190 mm pitch | ~380 mm | ~340 mm | 1.1 | good |
+| **As built: ~240 mm pitch, wheels outside the frame** | **~480 mm** | **~470 mm (to measure)** | **≈ 1.0** | **good** ✅ |
 
-Recommendations:
-- Keep the 3 wheels per side **close together** (about 190 mm pitch for 165 mm wheels). The deck overhangs front and rear by about 130 mm.
-- Mount the **middle axle 5–8 mm lower** than the front and rear. The platform then turns on its middle wheels, which is a common trick on 6×6 robots.
+Result: the as-built geometry (wheels outside the frame, ~240 mm apart) turns well. Further:
+- If turning on rough ground is still heavy, mount the **middle axle 5–8 mm lower** than the front and rear. The platform then turns on its middle wheels, which is a common trick on 6×6 robots.
 - The concept's look (bumpers, side trims, orange rims) still works; only the wheel spacing changes.
 
 ## Design rules that follow from the flat top
@@ -64,4 +72,4 @@ Recommendations:
 - Max payload in kg
 - Ground clearance
 - Deck material (aluminium sheet, plywood with an anti-slip coating, or a composite top)
-- Final wheel spacing (after measuring the wheels)
+- Track width: measure centre of left wheel to centre of right wheel
