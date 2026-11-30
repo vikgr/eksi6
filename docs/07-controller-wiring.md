@@ -2,6 +2,18 @@
 
 The controllers are typical e-bike brushless (BLDC) controllers with a learning wire. Photos of the manual: [page 1](images/controller-manual-1.jpg), [page 2](images/controller-manual-2.jpg).
 
+## Box information (translated)
+
+- **Product:** 电动车智能控制器, "e-vehicle intelligent controller". Model printed on the box: **350W**. No current or voltage-cutoff figures.
+- **Maker:** 天长市逊亿雅电子有限公司 (Tianchang Xunyiya Electronics Co., Ltd.), Qinlan Town Industrial Park, Tianchang, China.
+- **Selling points:** new imported MOSFETs; built-in smart chip, smoother start without hall sensors; matches special-function motors.
+- **Tips on the box:**
+  1. Never swap + and − on the power or the throttle: red is +, black is −.
+  2. Read the setup instructions and wiring diagram before use.
+  3. **Do not cut the wires and do not open the cover, otherwise no return or exchange.** → join wires with connectors (Wago / spade / JST), not by cutting the original plugs.
+  4. **After wiring, always short the learning wire once**, to match the motor and get full power.
+- **Current limit:** not stated anywhere. Planning value **~15 A peak, ~10 A continuous** (typical for 350 W). Measure with an inline wattmeter.
+
 ## Numbering
 
 | Controller / wheel | Position | Group |
