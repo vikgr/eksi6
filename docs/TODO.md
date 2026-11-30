@@ -15,10 +15,11 @@
 | 9 | **Which DS-600 switches are CH3 and CH4** (read in the Serial Monitor) | ARM and turtle/rabbit mapping | ⏳ at first test |
 | 10 | **Track width**: centre of left wheel to centre of right wheel | Confirms turning geometry (≈ 1:1 looks good) | ⏳ open |
 | 11 | ~~Wheel spacing~~ → as built: ~240 mm pitch, wheels outside the 830 mm frame | Turning ratio ≈ 1, good | ✅ done |
-| 12 | ~~Numbering~~ 1–3 left (front → rear), 4–6 right ✅ · still open: do the **"OK" marks** mean learning is done, with each wheel turning chassis-forward? | Direction setup | ⏳ partly |
+| 12 | ~~Numbering~~ 1–3 left (front → rear), 4–6 right ✅ · "OK" marks = power-on test only, **learning still to do** (see build steps) | Direction setup | ✅ answered |
 
 ## 🔧 Build / test steps
 
+- [x] Power-on test of all 6 controllers ("OK" marks)
 - [ ] Learning procedure on all 6 controllers (wheels turn chassis-forward)
 - [ ] Label every small wire pair (reverse vs brake are both white/black)
 - [ ] Bench test one controller with a potentiometer; test the three-speed LOW setting

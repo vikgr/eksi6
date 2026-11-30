@@ -25,7 +25,7 @@
 - **Ground clearance:** **65 mm** (frame bottom). Fine for floors, paths and low thresholds; anything mounted under the frame must stay inside it.
 - **Numbering:** 1 = left front, 2 = left middle, 3 = left rear, 4 = right front, 5 = right middle, 6 = right rear.
 - **Wheels:** 3 per side, mounted **outside** the frame, about **240 mm** apart (wheelbase ~480 mm).
-- **Controllers:** 6× brushless **36 V / 48 V, 350 W dual-mode** (Hall or sensorless, automatic identification), numbered 1–6 like the wheels, all marked "OK".
+- **Controllers:** 6× brushless **36 V / 48 V, 350 W dual-mode** (Hall or sensorless, automatic identification), numbered 1–6 like the wheels, all power-on tested ("OK"); learning procedure still to do.
 - **Power distribution:** two green terminal blocks (+ and −).
 - **Already on hand:** green power distribution block, Makita battery adapter, ESP32 on its screw-terminal expansion board.
 
