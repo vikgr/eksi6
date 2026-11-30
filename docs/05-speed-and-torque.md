@@ -67,25 +67,41 @@ What turtle and rabbit do in practice:
 2. **Keep the full current available.** The trigger controls speed, not force.
 3. **Later: hold the speed under load (closed loop).** The ESP32 measures wheel speed and adds throttle when the load slows the wheels, up to the controller's current limit. That is how full torque is delivered on a slope or with a heavy load.
 
-## Load check: 50 kg payload
+## Load check: 250 kg payload (~50 kg per wheel)
 
 ![Load check](diagrams/load-check.svg)
 
-Assumptions (rough, to verify): platform ~30 kg (frame, 6 hub motors, controllers, 2 packs) + 50 kg load = **80 kg**. Wheel radius 82.5 mm. Hoverboard motor ≈ 0.6–0.7 Nm per amp.
+Assumptions (rough, to verify): platform ~30 kg + 250 kg load = **280 kg, ~47 kg per wheel**. Wheel radius 82.5 mm, hoverboard motor ≈ 0.6–0.7 Nm per amp, rolling resistance ~3 %, skid-steer side friction ~0.6 (concrete).
 
-| Per side (3 wheels) | Force |
-|---|---|
-| Rolling on a flat floor | ~12 N |
-| Smooth start (1.5 km/h per s) | ~17 N |
-| 10 % slope + rolling | ~51 N |
-| **Turning on the spot** (skid steer, concrete) | **~160 N**, the worst case |
-| **Available** at 10 A per controller | ~218 N |
-| **Available** at 15 A per controller | ~345 N |
+| Per side (3 wheels) | Force needed | Verdict |
+|---|---|---|
+| Rolling on a flat floor | ~41 N | ✅ easy |
+| Smooth start (1.5 km/h per s) | ~58 N | ✅ easy |
+| 5 % slope + rolling | ~110 N | ✅ ok |
+| 10 % slope + rolling | ~178 N | ⚠️ near the 10 A limit |
+| **Turning on the spot** | **~560 N** | ❌ more than the motors give, even at 20 A |
+| Turning with the middle axle 5–8 mm lower | ~300 N | ⚠️ needs ~15 A per controller |
+| **Available** at 10 / 15 / 20 A per controller | ~218 / 345 / 460 N | |
 
-- **50 kg is fine.** Even the hardest case, turning on the spot, needs less than the motors can give at a modest 10 A.
-- Turning on the spot is what loads the motors most. On grippy surfaces, a gentle curve is easier on the motors than a spin in place.
-- Energy: on flat ground at 5 km/h with 50 kg, expect about 80–120 W, so roughly 1.5 h on 2 packs. Measure it in the first loaded test.
-- Once the current limit is known (sticker or shop listing), these numbers can be confirmed.
+### What this means
+
+1. **Driving straight and gentle curves with 250 kg: fine.** Smooth start, 5 km/h, flat floors and mild slopes are all well within reach.
+2. **Turning on the spot with 250 kg: not possible as built.** The front and rear wheels must be dragged sideways under ~47 kg each. Fixes, best first:
+   - **Lower the middle axle 5–8 mm.** The middle wheels then carry most of the weight and the outer wheels scrub much less (roughly halves the force).
+   - **Turn in arcs**, not on the spot. The firmware can enforce this under load later.
+   - Harder, smoother tyres scrub less (but grip less too).
+3. **The controller current limit is now critical.** It decides slopes and turning. Please find it on the sticker or in the listing.
+4. **Stopping is the bigger safety question.** These controllers coast when the throttle drops, and 280 kg at 5 km/h rolls about 3 m on a flat floor, further downhill. A loaded platform also needs to stay put on a slope. Options to decide later:
+   - controllers with regenerative / electronic braking (EABS)
+   - electromagnetic parking brakes
+   - at minimum: measure the coasting distance in the first loaded test
+5. **Battery current.** Heavy turning can draw 60–90 A from 6 controllers. Two Makita packs in series can't deliver that comfortably: **use 4 packs (2S2P) for heavy loads**, with a 60 A fuse.
+6. **Wheel and frame strength.** Hoverboard wheels are made for ~50–60 kg each (a rider on two wheels), so ~47 kg per wheel is at their limit, with no margin for bumps. The motor axle clamps must be solid; the strut-channel frame itself is strong enough.
+7. **Heat.** Long periods of high current at low speed heat motors and controllers. Check their temperature during the first loaded tests.
+
+### Run time with 250 kg (rough)
+
+On flat ground at 5 km/h: ~200 W → ~45 min on 2 packs, ~1.5 h on 4 packs. Measure it.
 
 ## Wheel speed table
 

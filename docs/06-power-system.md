@@ -38,8 +38,9 @@
 1. **Always pair packs of the same capacity and charge level** in one string. Charge both packs of a string together.
 2. **Two strings in parallel need an ideal-diode module per string** (MOSFET type, ≥60 V, ≥30 A). It stops a full string from dumping current into an empty one. Plain diodes also work but waste power and get hot.
    - Tip: fit the diode on string 1 from day one. Adding string 2 is then just plugging it in.
-3. **Fuse after the batteries:** 40 A to start, a main switch/e-stop after it, as in the wiring plan.
-4. **Low-voltage protection is the ESP32's job.** Makita/Milwaukee packs normally rely on the tool to cut off when empty, so outside a tool they can be over-discharged and damaged. The firmware watches each pack:
+3. **Fuse after the batteries:** 40 A for first (light) tests; **60 A with 4 packs for the 250 kg payload**. A main switch/e-stop goes after it, as in the wiring plan.
+4. **Heavy loads (250 kg) → 4 packs (2S2P).** Turning with load can draw 60–90 A in total, too much for one string of two packs.
+5. **Low-voltage protection is the ESP32's job.** Makita/Milwaukee packs normally rely on the tool to cut off when empty, so outside a tool they can be over-discharged and damaged. The firmware watches each pack:
 
 | Per pack (5 cells) | Per cell | Firmware action |
 |---|---|---|
