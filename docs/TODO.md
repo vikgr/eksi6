@@ -9,13 +9,13 @@
 | 3 | Controller type seen in the photo: **36/48 V, 350 W dual-mode**. Still needed: **current limit (A)** and **undervoltage cutoff** from the sticker or the shop listing | The current limit sets the maximum torque | ⏳ partly |
 | 4 | **Instrument wire test**: with one wheel spinning, measure the fine green instrument wire (V and Hz) at 2 speeds | Speed feedback for holding speed under load | ⏳ open |
 | 5 | ~~Battery~~ → 2× Makita 18 V 5 Ah in series (later 4, Milwaukee on a new model); has adapters for both | Power system designed ([06](06-power-system.md)) | ✅ done |
-| 6 | ~~Deck size~~ ~400 × 830 mm ✅ · still open: **max payload** in kg, **ground clearance** | Frame design, torque check | ⏳ partly |
+| 6 | ~~Deck size~~ ~400 × 830 mm ✅ · ~~ground clearance~~ 65 mm ✅ · still open: **max payload** in kg | Torque check | ⏳ partly |
 | 7 | ~~Concept image~~ | Added as `docs/images/eksi6-concept.png` | ✅ done |
 | 8 | **First-test parts on hand?** Buck ≥60 V, **3×** 2N7000, 3× 100 Ω, 3× 100 kΩ, 2× 1 kΩ, battery dividers (2× 100 kΩ + 2× 6.8 kΩ), 100 nF caps, 40 A fuse, 2 A fuse, e-stop, 10 kΩ pot | Needed for the first power-up | ⏳ open |
 | 9 | **Which DS-600 switches are CH3 and CH4** (read in the Serial Monitor) | ARM and turtle/rabbit mapping | ⏳ at first test |
 | 10 | **Track width**: centre of left wheel to centre of right wheel | Confirms turning geometry (≈ 1:1 looks good) | ⏳ open |
 | 11 | ~~Wheel spacing~~ → as built: ~240 mm pitch, wheels outside the 830 mm frame | Turning ratio ≈ 1, good | ✅ done |
-| 12 | **"OK" marks on the controllers**: does it mean the learning procedure is done? And which numbers (1–6) are left / right? | Wiring and direction setup | ⏳ open |
+| 12 | ~~Numbering~~ 1–3 left (front → rear), 4–6 right ✅ · still open: do the **"OK" marks** mean learning is done, with each wheel turning chassis-forward? | Direction setup | ⏳ partly |
 
 ## 🔧 Build / test steps
 

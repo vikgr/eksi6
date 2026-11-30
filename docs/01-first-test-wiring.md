@@ -10,10 +10,24 @@
 - Skid steer needs mixing, safe reversing (stop → pause → flip DIR) and a failsafe. The ESP32 does all of that and later becomes the receiver for the custom remote.
 - The Raspberry Pi Zero W and Orange Pi Zero are **not** used for motor control (Linux, slow boot, not real-time). They may come later as a companion computer over UART.
 
-## Layout
+## Layout and numbering
 
-- **Left side:** controllers L1, L2, L3 share one speed wire and one DIR wire.
-- **Right side:** R1, R2, R3 share the other pair.
+The numbers 1–6 are written on the frame and on the controllers:
+
+```
+            FRONT
+   ┌─────────────────────┐
+ (1)  L1          R1   (4)
+   │                     │
+ (2)  L2          R2   (5)
+   │                     │
+ (3)  L3          R3   (6)
+   └─────────────────────┘
+            REAR
+```
+
+- **Left side:** controllers 1, 2, 3 (L1–L3) share one speed wire and one reverse wire.
+- **Right side:** controllers 4, 5, 6 (R1–R3) share the other pair.
 
 ## 1 · Power and ground
 

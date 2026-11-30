@@ -2,6 +2,17 @@
 
 The controllers are typical e-bike brushless (BLDC) controllers with a learning wire. Photos of the manual: [page 1](images/controller-manual-1.jpg), [page 2](images/controller-manual-2.jpg).
 
+## Numbering
+
+| Controller / wheel | Position | Group |
+|---|---|---|
+| 1 | left front | L1 |
+| 2 | left middle | L2 |
+| 3 | left rear | L3 |
+| 4 | right front | R1 |
+| 5 | right middle | R2 |
+| 6 | right rear | R3 |
+
 ## What goes where (same for all 6)
 
 ![Controller connectors](diagrams/controller-connectors.svg)

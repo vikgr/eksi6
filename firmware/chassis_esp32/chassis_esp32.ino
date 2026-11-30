@@ -1,5 +1,6 @@
 // eksi6 - 6x6 cargo platform - chassis firmware
-// HOTRC DS-600 receiver (F-06A) -> ESP32 DevKit -> 6x BLDC hall controllers (3 left, 3 right)
+// HOTRC DS-600 receiver (F-06A) -> ESP32 DevKit -> 6x BLDC hall controllers
+// Left = controllers 1, 2, 3 (front -> rear), right = 4, 5, 6 (front -> rear).
 // Skid steer: CH1 = steering wheel, CH2 = throttle trigger, CH3 = ARM switch/button, CH4 = turtle/rabbit.
 // Speed out: ESP32 DAC (GPIO25 left, GPIO26 right) -> controller speed/VR/throttle input (0..3.3 V).
 // DIR out:   GPIO27 left, GPIO14 right -> 2N7000 -> pulls the controllers' reverse wire (fine white) to GND.

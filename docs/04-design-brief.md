@@ -21,9 +21,12 @@
 
 ![Build status](images/build-2026-11-30.jpg)
 
-- **Frame:** welded galvanised slotted steel channel, **830 mm** long, about 400 mm wide, one cross member.
+- **Frame:** welded galvanised strut channel (Würth C-41/41), **830 mm** long, about 400 mm wide, one cross member.
+- **Ground clearance:** **65 mm** (frame bottom). Fine for floors, paths and low thresholds; anything mounted under the frame must stay inside it.
+- **Numbering:** 1 = left front, 2 = left middle, 3 = left rear, 4 = right front, 5 = right middle, 6 = right rear.
 - **Wheels:** 3 per side, mounted **outside** the frame, about **240 mm** apart (wheelbase ~480 mm).
-- **Controllers:** 6× brushless **36 V / 48 V, 350 W dual-mode** (Hall or sensorless, automatic identification), numbered 1–6.
+- **Controllers:** 6× brushless **36 V / 48 V, 350 W dual-mode** (Hall or sensorless, automatic identification), numbered 1–6 like the wheels, all marked "OK".
+- **Power distribution:** two green terminal blocks (+ and −).
 - **Already on hand:** green power distribution block, Makita battery adapter, ESP32 on its screw-terminal expansion board.
 
 ## Top layout (as built)
@@ -70,6 +73,5 @@ Result: the as-built geometry (wheels outside the frame, ~240 mm apart) turns we
 ## Open points
 
 - Max payload in kg
-- Ground clearance
 - Deck material (aluminium sheet, plywood with an anti-slip coating, or a composite top)
 - Track width: measure centre of left wheel to centre of right wheel
