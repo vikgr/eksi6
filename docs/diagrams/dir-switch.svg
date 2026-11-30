@@ -11,7 +11,7 @@
 <g class="c-gray"><rect x="190" y="104" width="90" height="36" rx="4" stroke-width="1"/><text class="ts" x="235" y="126" text-anchor="middle">100 Ω</text></g>
 <g class="c-gray"><rect x="250" y="180" width="90" height="36" rx="4" stroke-width="1"/><text class="ts" x="295" y="202" text-anchor="middle">100 kΩ</text></g>
 <g class="c-coral"><rect x="330" y="80" width="120" height="84" rx="8" stroke-width="1"/><text class="th" x="390" y="127" text-anchor="middle">2N7000</text><text class="ts" x="342" y="126">G</text><text class="ts" x="390" y="98" text-anchor="middle">D</text><text class="ts" x="390" y="156" text-anchor="middle">S</text></g>
-<g class="c-purple"><rect x="500" y="30" width="140" height="56" rx="8" stroke-width="1"/><text class="th" x="570" y="52" text-anchor="middle">DIR of L1 L2 L3</text><text class="ts" x="570" y="72" text-anchor="middle">joined together</text></g>
+<g class="c-purple"><rect x="500" y="30" width="140" height="56" rx="8" stroke-width="1"/><text class="th" x="570" y="52" text-anchor="middle">Reverse white</text><text class="ts" x="570" y="72" text-anchor="middle">L1 L2 L3 joined</text></g>
 <g class="c-gray"><rect x="330" y="230" width="120" height="40" rx="6" stroke-width="1"/><text class="th" x="390" y="255" text-anchor="middle">GND</text></g>
-<text class="ts" x="340" y="300" text-anchor="middle">Flat side facing you, legs down: S, G, D (left to right)</text>
+<text class="ts" x="340" y="300" text-anchor="middle">Flat side facing you, legs down: S, G, D. Same circuit for BRAKE: D13 → white brake wire of all 6.</text>
 </svg>

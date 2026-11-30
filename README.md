@@ -16,6 +16,7 @@ eksi6/
 │   ├── 04-design-brief.md          look and layout: flat cargo deck, grey/orange, hoverboard wheels
 │   ├── 05-speed-and-torque.md      max 5 km/h, turtle/rabbit, smooth S-curve start/stop, torque
 │   ├── 06-power-system.md          Makita/Milwaukee 18 V packs, 2S / 2S2P, low-voltage protection
+│   ├── 07-controller-wiring.md     controller wire colours from the manual, learning procedure
 │   ├── TODO.md                     open inputs, build steps, next work
 │   ├── images/                     concept render
 │   ├── diagrams/                   SVG wiring diagrams (power, signals, DIR switch)

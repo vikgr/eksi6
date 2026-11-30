@@ -45,11 +45,11 @@ ol li, ul li { margin-bottom: 1.5mm; }
     <tr><td>☐</td><td>ESP32-WROOM-32 DevKit, 30-pin, USB-C + expansion board</td><td>1</td><td>Chassis brain</td></tr>
     <tr><td>☐</td><td>HOTRC DS-600 + F-06A receiver</td><td>1</td><td>Bound to transmitter</td></tr>
     <tr><td>☐</td><td>5 V buck converter, ≥60 V input (e.g. XL7015)</td><td>1</td><td>Set to 5.0 V before connecting</td></tr>
-    <tr><td>☐</td><td>2N7000 MOSFET</td><td>2</td><td>DIR switches</td></tr>
-    <tr><td>☐</td><td>Resistors: 1 kΩ / 100 Ω / 100 kΩ</td><td>2 each</td><td>Small perfboard</td></tr>
+    <tr><td>☐</td><td>2N7000 MOSFET</td><td>3</td><td>Reverse L, reverse R, brake</td></tr>
+    <tr><td>☐</td><td>Resistors: 2× 1 kΩ, 3× 100 Ω, 3× 100 kΩ</td><td>–</td><td>Small perfboard</td></tr>
     <tr><td>☐</td><td>2× Makita 18 V 5 Ah + 2 battery adapter docks</td><td>2</td><td>In series = 36 V</td></tr>
     <tr><td>☐</td><td>Resistors 100 kΩ + 6.8 kΩ, capacitor 100 nF</td><td>2 each</td><td>Battery voltage sensing</td></tr>
-    <tr><td>☐</td><td>Fuse 40 A + holder</td><td>1</td><td>In battery + line</td></tr>
+    <tr><td>☐</td><td>Fuse 40 A + holder, fuse 2 A</td><td>1 + 1</td><td>Battery + line, switch-lock wires</td></tr>
     <tr><td>☐</td><td>Main switch / emergency stop</td><td>1</td><td>Always reachable</td></tr>
     <tr><td>☐</td><td>10 kΩ potentiometer</td><td>1</td><td>Bench test (step 1)</td></tr>
     <tr><td>☐</td><td>Multimeter, stands for the chassis</td><td>–</td><td>Wheels off the ground</td></tr>
@@ -82,10 +82,11 @@ ol li, ul li { margin-bottom: 1.5mm; }
     <tr><td class="mono">D35</td><td>Receiver CH2 signal</td><td>Throttle trigger</td></tr>
     <tr><td class="mono">D32</td><td>Receiver CH3 signal</td><td>ARM switch</td></tr>
     <tr><td class="mono">D33</td><td>Receiver CH4 signal</td><td>Turtle / rabbit</td></tr>
-    <tr><td class="mono">D25</td><td>1 kΩ → SPEED (VR/SV) of L1, L2, L3</td><td>Left speed (DAC)</td></tr>
-    <tr><td class="mono">D27</td><td>DIR switch → DIR (Z/F) of L1, L2, L3</td><td>Left direction</td></tr>
-    <tr><td class="mono">D26</td><td>1 kΩ → SPEED of R1, R2, R3</td><td>Right speed (DAC)</td></tr>
-    <tr><td class="mono">D14</td><td>DIR switch → DIR of R1, R2, R3</td><td>Right direction</td></tr>
+    <tr><td class="mono">D25</td><td>1 kΩ → throttle green of L1, L2, L3</td><td>Left speed (DAC)</td></tr>
+    <tr><td class="mono">D27</td><td>DIR switch → reverse white of L1, L2, L3</td><td>Left direction</td></tr>
+    <tr><td class="mono">D26</td><td>1 kΩ → throttle green of R1, R2, R3</td><td>Right speed (DAC)</td></tr>
+    <tr><td class="mono">D14</td><td>DIR switch → reverse white of R1, R2, R3</td><td>Right direction</td></tr>
+    <tr><td class="mono">D13</td><td>BRAKE switch → low brake white of all 6</td><td>Power off when parked</td></tr>
     <tr><td class="mono">D36 / D39</td><td>Battery dividers (total / middle)</td><td>Low-voltage protection</td></tr>
     <tr><td class="mono">VIN / GND</td><td>Buck 5 V / ground bar</td><td>Power</td></tr>
   </table>
@@ -93,21 +94,35 @@ ol li, ul li { margin-bottom: 1.5mm; }
 </div>
 
 <div class="page">
-  <h2>3 · DIR switch (build 2×)</h2>
+  <h2>3 · DIR / BRAKE switch (build 3×)</h2>
   <img class="diagram" src="../docs/diagrams/dir-switch.svg">
   <ul>
-    <li>Build one for the <b>left side (D27)</b> and one for the <b>right side (D14)</b>.</li>
+    <li>Build one for the <b>left reverse (D27)</b>, one for the <b>right reverse (D14)</b> and one for the <b>brake of all 6 (D13)</b>.</li>
     <li>ESP32 pin HIGH → transistor ON → DIR pulled to GND → that side reverses.</li>
     <li>The 100 kΩ keeps the transistor OFF while the ESP32 boots.</li>
-    <li>Join the three DIR wires of one side together on the drain.</li>
+    <li>Drain → the controllers' fine <b>white</b> wire (reverse or brake). The matching black wire → GND.</li>
   </ul>
   <div class="tip">2N7000 pinout: flat side facing you, legs pointing down → <b>S · G · D</b> from left to right.</div>
+</div>
+
+<div class="page">
+  <h2>3b · Controller connectors (all 6)</h2>
+  <img class="diagram" src="../docs/diagrams/controller-connectors.svg" style="width:80%">
+  <h3>Learning procedure (once per controller)</h3>
+  <ol>
+    <li>Chassis on stands, ESP32 not connected yet.</li>
+    <li>Plug the two white learning wires together, switch on.</li>
+    <li>Wheel turns <b>forward for the chassis</b> → unplug. Backwards → unplug, replug, wait for forward.</li>
+    <li>Right side is mirrored: forward for the chassis is the opposite motor direction. Afterwards set <span class="mono">INVERT_R = false</span>.</li>
+  </ol>
+  <div class="warn">Reverse and low brake are both <b>white + black</b>. Identify by connector and label them before connecting.</div>
 </div>
 
 <div class="page">
   <h2>4 · Test sequence</h2>
   <table class="check">
     <tr><th></th><th>Step</th><th>Pass when</th></tr>
+    <tr><td>☐</td><td><b>0. Learning procedure</b> on all 6 controllers (page 3b).</td><td>Every wheel turns chassis-forward.</td></tr>
     <tr><td>☐</td><td><b>1. Bench test one controller.</b> One motor, wheel in the air. 10 kΩ pot: ends to controller 5 V and GND, wiper to SPEED.</td><td>Motor spins smoothly. Note the start voltage → <span class="mono">V_START</span>. DIR to GND reverses it.</td></tr>
     <tr><td>☐</td><td><b>2. Receiver + ESP32 on USB only.</b> Flash <span class="mono">firmware/chassis_esp32</span>, open Serial Monitor at 115200.</td><td>CH1–CH4 read ≈1000–2000. Find the CH3 (ARM) and CH4 (turtle/rabbit) switches.</td></tr>
     <tr><td>☐</td><td><b>3. Left side on stands.</b> Turtle mode. Flip ARM with trigger centred, pull gently.</td><td>Left wheels turn smoothly.</td></tr>

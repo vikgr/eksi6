@@ -104,12 +104,13 @@ Formula: rpm = (km/h × 1000 / 60) / (π × diameter in m)
                         └──────── hall pulses / speed output ◄─────┘
 ```
 
-- **Feedback source:** the controller's speed-pulse output (often labelled P, SC or SPEED OUT), if it has one. Otherwise, tap one hall-sensor line of the middle motor on each side through a voltage divider (the hall signals are 5 V).
+- **Feedback source:** the controller's **instrument wire** (fine green, single) if it turns out to carry a speed signal. Otherwise, tap one hall wire of the middle motor on each side through a voltage divider (the hall signals are 5 V). See [07-controller-wiring.md](07-controller-wiring.md).
 - **Hall rate:** a hoverboard motor gives about 90 hall edges per wheel turn, so 160 rpm ≈ 240 Hz, easy for the ESP32.
 - **Hard limit:** the ESP32 never commands more than 5 km/h, even at full trigger.
 
 ## Things to check on the controllers
 
 - **Current limit.** It sets the maximum torque. Check the label or datasheet; some controllers have a shunt or a setting.
-- **Speed-pulse output pin.** Needed for phase 2.
+- **Instrument wire.** Measure whether it gives a speed signal (needed for phase 2).
+- **Three-speed setting.** Low (brown + black shorted) as a hardware backup limit, if it keeps full torque.
 - **Heat.** Long periods of high current at low speed heat the motors and controllers. Watch temperatures during the first loaded tests.

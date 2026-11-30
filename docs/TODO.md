@@ -5,20 +5,22 @@
 | # | What | Why it matters | Status |
 |---|---|---|---|
 | 1 | **Wheel diameter**: measure the tyre outside diameter (probably 6.5″ ≈ 165 mm) | Sets the rpm for 2.5 and 5 km/h | ⏳ open |
-| 2 | **Controller terminal photo**: labels such as VR/SV, Z/F, GND, EL, BK, P/SC | Confirms the SPEED, DIR and GND pins before power-up | ⏳ open |
-| 3 | **Controller model and current limit** (amps, from the label or listing) | The current limit sets the maximum torque | ⏳ open |
-| 4 | **Speed-pulse output on the controller?** (P / SC / SPEED OUT) | Needed to hold the speed under heavy load (closed loop) | ⏳ open |
+| 2 | ~~Controller terminal photo~~ → manual received, wires mapped ([07](07-controller-wiring.md)) | Throttle green, reverse white, brake white, switch lock | ✅ done |
+| 3 | **Controller label photo** (the sticker on the controller housing): model, voltage range, current limit in amps | The current limit sets the maximum torque | ⏳ open |
+| 4 | **Instrument wire test**: with one wheel spinning, measure the fine green instrument wire (V and Hz) at 2 speeds | Speed feedback for holding speed under load | ⏳ open |
 | 5 | ~~Battery~~ → 2× Makita 18 V 5 Ah in series (later 4, Milwaukee on a new model); has adapters for both | Power system designed ([06](06-power-system.md)) | ✅ done |
 | 6 | ~~Deck size~~ 400 × 800 mm ✅ · still open: **max payload** in kg, **ground clearance** | Frame design, torque check | ⏳ partly |
 | 7 | ~~Concept image~~ | Added as `docs/images/eksi6-concept.png` | ✅ done |
-| 8 | **First-test parts on hand?** Buck ≥60 V, 2× 2N7000, resistors (incl. 2× 100 kΩ + 2× 6.8 kΩ battery dividers), 100 nF caps, 40 A fuse, e-stop, 10 kΩ pot | Needed for the first power-up | ⏳ open |
+| 8 | **First-test parts on hand?** Buck ≥60 V, **3×** 2N7000, 3× 100 Ω, 3× 100 kΩ, 2× 1 kΩ, battery dividers (2× 100 kΩ + 2× 6.8 kΩ), 100 nF caps, 40 A fuse, 2 A fuse, e-stop, 10 kΩ pot | Needed for the first power-up | ⏳ open |
 | 9 | **Which DS-600 switches are CH3 and CH4** (read in the Serial Monitor) | ARM and turtle/rabbit mapping | ⏳ at first test |
 | 10 | **Controller undervoltage cutoff** (if on the label) | Should be below 30 V so the firmware stops first | ⏳ open |
 | 11 | **Wheel spacing decision**: close together (190 mm pitch, turns easily) or spread like the concept? | Skid-steer turning ([04](04-design-brief.md)) | ⏳ open |
 
 ## 🔧 Build / test steps
 
-- [ ] Bench test one controller with a potentiometer
+- [ ] Learning procedure on all 6 controllers (wheels turn chassis-forward)
+- [ ] Label every small wire pair (reverse vs brake are both white/black)
+- [ ] Bench test one controller with a potentiometer; test the three-speed LOW setting
 - [ ] Receiver + ESP32 on USB, check the channels
 - [ ] Left side on stands → fix directions → right side
 - [ ] Calibrate `OUT_AT_RABBIT` so full trigger in rabbit = 5 km/h (≈160 rpm on 6.5″)
@@ -46,3 +48,4 @@
 - [x] GitHub repo set up
 - [x] Concept image, deck 400 × 800 mm, top layout and skid-steer geometry
 - [x] Power system: Makita 2S / 2S2P, per-pack low-voltage protection in firmware
+- [x] Controller wiring mapped from the manual; brake line in firmware (D13)

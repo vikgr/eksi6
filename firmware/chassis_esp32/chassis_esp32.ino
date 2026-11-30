@@ -2,7 +2,8 @@
 // HOTRC DS-600 receiver (F-06A) -> ESP32 DevKit -> 6x BLDC hall controllers (3 left, 3 right)
 // Skid steer: CH1 = steering wheel, CH2 = throttle trigger, CH3 = ARM switch/button, CH4 = turtle/rabbit.
 // Speed out: ESP32 DAC (GPIO25 left, GPIO26 right) -> controller speed/VR/throttle input (0..3.3 V).
-// DIR out:   GPIO27 left, GPIO14 right -> 2N7000 gate -> pulls controller DIR pins to GND.
+// DIR out:   GPIO27 left, GPIO14 right -> 2N7000 -> pulls the controllers' reverse wire (fine white) to GND.
+// BRAKE out: GPIO13 -> 2N7000 -> pulls the low-level brake wire (fine white) of all 6 to GND = motor power off.
 //
 // Motion profile: S-curve (jerk-limited) acceleration and deceleration, the same in turtle and rabbit,
 // so heavy loads start and stop smoothly. Speeds are in km/h; the throttle mapping is calibrated on stands.
@@ -23,6 +24,7 @@ const int PIN_SPD_L = 25; // DAC1
 const int PIN_SPD_R = 26; // DAC2
 const int PIN_DIR_L = 27;
 const int PIN_DIR_R = 14;
+const int PIN_BRAKE = 13;  // low-level brake of all 6 controllers (HIGH = brake / power cut)
 const int PIN_VBAT = 36;  // VP, divider from + bus (total voltage)
 const int PIN_VMID = 39;  // VN, divider from the middle of string 1 (lower pack)
 
@@ -156,6 +158,7 @@ bool armed = false;
 void setup() {
   Serial.begin(115200);
   pinMode(PIN_DIR_L, OUTPUT); pinMode(PIN_DIR_R, OUTPUT);
+  pinMode(PIN_BRAKE, OUTPUT); digitalWrite(PIN_BRAKE, HIGH);   // start with motors locked out
   writeSide(L); writeSide(R);
   analogSetAttenuation(ADC_11db);
   for (int i = 0; i < 4; i++) pinMode(chPins[i], INPUT);
@@ -200,13 +203,18 @@ void loop() {
     updateSide(R, right * modeKmh, ACCEL_KMH_S, DECEL_KMH_S, dt);
   }
 
+  // Brake line: hold the controllers off whenever we are not driving and standing still,
+  // or the battery is cut off. While driving (or slowing down) it is released.
+  bool brake = (!armed && L.kmh == 0 && R.kmh == 0) || battCut;
+  digitalWrite(PIN_BRAKE, brake ? HIGH : LOW);
+
   if (now - lastPrint > 200) {
     lastPrint = now;
-    Serial.printf("CH1 %4u CH2 %4u CH3 %4u CH4 %4u | sig %d arm %d %s | L %+.2f R %+.2f km/h | bat %.1f V (%.1f / %.1f)%s%s%s\n",
+    Serial.printf("CH1 %4u CH2 %4u CH3 %4u CH4 %4u | sig %d arm %d %s | L %+.2f R %+.2f km/h | bat %.1f V (%.1f / %.1f)%s%s%s%s\n",
                   w1, w2, w3, w4, signalOk, armed, (rabbit && !battLow) ? "RABBIT" : "turtle",
                   L.kmh * L.dirState, R.kmh * R.dirState, vTotal, vPack1, vPack2,
                   battSense ? "" : " NO-BATT-SENSE", (battSense && !midSense) ? " NO-MID-SENSE" : "",
-                  battCut ? " LOW-CUTOFF" : (battLow ? " low" : ""));
+                  battCut ? " LOW-CUTOFF" : (battLow ? " low" : ""), brake ? " BRAKE" : "");
   }
   delay(10);
 }

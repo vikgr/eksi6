@@ -26,8 +26,9 @@
 | Battery − | Ground bar → V− of all 6 controllers | Same gauge |
 | After main switch | 5 V buck converter, ≥60 V input | Set to 5.0 V **before** connecting anything |
 | Buck 5 V / GND | ESP32 VIN / GND, receiver + / − | |
-| Controller signal GND (each) | Ground bar | Required, otherwise the throttle signal floats |
-| Controller 5 V outputs | Leave unconnected | Never join several regulators together |
+| Controller **switch lock** (fine red, each) | Switched + after the main switch, via a 2 A fuse | Turns the controllers on |
+| Controller signal GND (each) | Throttle **black** wire → ground bar | Required, otherwise the throttle signal floats |
+| Throttle **red** (5 V out, each) | Leave unconnected | Never join several regulators together |
 | + bus → 100 kΩ → **D36** → 6.8 kΩ → GND | Battery total voltage | + 100 nF from D36 to GND |
 | Middle of the two packs → 100 kΩ → **D39** → 6.8 kΩ → GND | Lower pack voltage | + 100 nF from D39 to GND |
 
@@ -41,22 +42,23 @@
 | D35 | Receiver CH2 signal | Throttle trigger |
 | D32 | Receiver CH3 signal | ARM switch |
 | D33 | Receiver CH4 signal | Turtle / rabbit switch |
-| D25 (DAC) | 1 kΩ → SPEED (VR/SV) of L1, L2, L3 joined | Left speed |
-| D27 | DIR switch → DIR (Z/F) of L1, L2, L3 joined | Left direction |
-| D26 (DAC) | 1 kΩ → SPEED of R1, R2, R3 joined | Right speed |
-| D14 | DIR switch → DIR of R1, R2, R3 joined | Right direction |
+| D25 (DAC) | 1 kΩ → throttle **green** of L1, L2, L3 joined | Left speed |
+| D27 | DIR switch → reverse **white** of L1, L2, L3 joined | Left direction |
+| D26 (DAC) | 1 kΩ → throttle **green** of R1, R2, R3 joined | Right speed |
+| D14 | DIR switch → reverse **white** of R1, R2, R3 joined | Right direction |
+| D13 | BRAKE switch (same circuit) → low-level brake **white** of all 6 joined | Motor power off when parked |
 | D36 (VP) | Battery divider, total | Low-voltage protection |
 | D39 (VN) | Battery divider, middle | Per-pack protection |
 | VIN / GND | Buck 5 V / ground bar | Power |
 
-All 10 signal pins (VP, VN, D34, D35, D32, D33, D25, D26, D27, D14) are on one header row of the 30-pin board. Leave the brake pin unconnected for now. If the controller has an EN/STOP pin, wire it as labelled (often to GND to run).
+All 11 signal pins (VP, VN, D34, D35, D32, D33, D25, D26, D27, D14, D13) are on one header row of the 30-pin board. Full connector map of the controllers: [07-controller-wiring.md](07-controller-wiring.md). Leave cruise, high brake, anti-theft, instrument and LCD wires open and insulated.
 
-## 3 · DIR switch — build twice (D27 → left, D14 → right)
+## 3 · DIR / BRAKE switch — build three times (D27 → left reverse, D14 → right reverse, D13 → brake of all 6)
 
 ![DIR switch](diagrams/dir-switch.svg)
 
 ```
-                                  DIR of L1+L2+L3 (joined)
+                           reverse WHITE of L1+L2+L3 (joined)
                                         ▲
                                         │ D (drain)
  ESP32 D27 ──[100 Ω]──●────── G ──► [ 2N7000 ]
@@ -78,10 +80,11 @@ All 10 signal pins (VP, VN, D34, D35, D32, D33, D25, D26, D27, D14) are on one h
 
 ## Test sequence
 
-1. **Bench test one controller.** One motor, wheel in the air, 10 kΩ pot as throttle (ends to the controller's 5 V/GND, wiper to SPEED). Note the start voltage → `V_START`. Check that DIR to GND reverses the motor.
+0. **Learning procedure** on each controller, so every wheel turns the chassis' forward direction ([07](07-controller-wiring.md)). Then set `INVERT_R = false`.
+1. **Bench test one controller.** One motor, wheel in the air, 10 kΩ pot as throttle (ends to throttle red/black, wiper to throttle green). Note the start voltage → `V_START`. Check that shorting reverse white + black reverses the motor, and brake white + black cuts it.
 2. **Receiver + ESP32 on USB only.** Bind the transmitter, open Serial Monitor at 115200, check CH1–CH4 read ≈1000–2000, and find which switches are CH3 (ARM) and CH4 (turtle/rabbit).
 3. **Left side on stands,** in turtle mode. Flip ARM with the trigger centred, pull gently.
-4. **Fix directions** with `INVERT_L` / `INVERT_R`.
+4. **Check directions.** Fix any remaining one with `INVERT_L` / `INVERT_R`.
 5. **Add the right side,** check steering.
 6. **Smoothness check:** full trigger and release in turtle and rabbit; tune `ACCEL_KMH_S`, `DECEL_KMH_S`, `JERK_KMH_S2`.
 7. **Failsafe test:** transmitter off while running → smooth stop within ~2.5 s (the e-stop cuts power instantly).
@@ -102,6 +105,7 @@ The S3 has no DAC, so speed is 20 kHz PWM smoothed by an RC filter (4.7 kΩ in s
 | CH1 / CH2 / CH3 / CH4 | GPIO4 / GPIO5 / GPIO6 / GPIO18 |
 | Speed left / right (PWM → filter) | GPIO7 / GPIO15 |
 | DIR left / right | GPIO16 / GPIO17 |
+| BRAKE (all 6) | GPIO8 |
 | Battery total / middle | GPIO1 / GPIO2 |
 
 Avoid GPIO0, 3, 45, 46 (boot), 19/20 (USB), 26–37 (flash/PSRAM), 43/44 (UART0). Needs Arduino-ESP32 core 3.x.
