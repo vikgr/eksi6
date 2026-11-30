@@ -75,7 +75,7 @@ All 11 signal pins (VP, VN, D34, D35, D32, D33, D25, D26, D27, D14, D13) are on 
 ## Mounting
 
 - ESP32 on its screw-terminal expansion board.
-- The resistors and both 2N7000s go on a small perfboard next to it.
+- The resistors and all three 2N7000s go on a small perfboard next to it.
 - For the first test on stands, a breadboard with jumper wires is fine.
 
 ## Test sequence

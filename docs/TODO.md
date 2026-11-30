@@ -31,7 +31,7 @@
 
 ## 💻 Claude to do (after inputs above)
 
-- [ ] Confirm the wiring against the controller labels, then update the docs, PDF and whiteboard
+- [ ] Closed-loop input: pick the speed signal (instrument wire or hall tap) after test #4
 - [ ] Closed-loop speed control (hall / speed-pulse feedback): holds 2.5 / 5 km/h under load
 - [ ] Frame and deck layout drawing (after deck size and payload)
 - [ ] Custom remote: ESP-NOW protocol, joystick/button layout, housing concept
