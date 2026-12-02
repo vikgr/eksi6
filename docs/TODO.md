@@ -21,7 +21,8 @@
 ## 🔧 Build / test steps
 
 - [x] Power-on test of all 6 controllers ("OK" marks)
-- [ ] Learning procedure on all 6 controllers (wheels turn chassis-forward)
+- [x] Throttle test controllers 1–3: 1 and 2 forward, **3 backwards** (2 Dec)
+- [ ] Learning procedure on all 6 controllers (wheels turn chassis-forward); fixes controller 3
 - [ ] Label every small wire pair (reverse vs brake are both white/black)
 - [ ] Bench test one controller with a potentiometer; test the three-speed LOW setting
 - [ ] Receiver + ESP32 on USB, check the channels
