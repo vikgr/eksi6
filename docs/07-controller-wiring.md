@@ -73,6 +73,16 @@ The learning wire teaches the controller its motor's phase and hall order **and 
 
 Because the right-hand wheels are mirrored, "forward for the chassis" means the opposite motor direction on that side. After learning this way, set `INVERT_R = false` in the firmware.
 
+## Troubleshooting: wheel turns the right way while learning, but the wrong way on the throttle
+
+Seen on controller 3 (2 Dec). Try in this order:
+
+1. **Reverse plug.** Check that controller 3's reverse pair (white + black) is **not** plugged together. Some harnesses come with this loop closed. Compare with controllers 1 and 2.
+2. **Learn the "wrong" way.** Some controllers store the opposite of what they show while learning. Short the learning wires, wait until the wheel spins **backwards**, then unplug and test the throttle.
+3. **Hall plug.** These controllers fall back to sensorless mode if the hall plug is loose. Check it is pushed in fully; in sensorless mode the start is shaky and the direction can be random.
+4. **Swap wires.** Swap two motor phase wires (e.g. yellow ↔ blue) **and** the same two hall wires (yellow ↔ blue). Then run the learning again.
+5. **Firmware workaround (last resort).** Give controller 3 its own reverse transistor on a free ESP32 pin with inverted logic. This works, but it's better to fix it in the hardware.
+
 ## Three-speed setting
 
 - Default (nothing shorted) is **medium**. Brown + black shorted = **low**, blue + black = high.
