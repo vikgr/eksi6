@@ -11,7 +11,7 @@
 | 5 | ~~Battery~~ → 2× Makita 18 V 5 Ah in series (later 4, Milwaukee on a new model); has adapters for both | Power system designed ([06](06-power-system.md)) | ✅ done |
 | 6 | ~~Deck size~~ ~400 × 830 mm · ~~ground clearance~~ 65 mm · ~~payload~~ **250 kg** (~50 kg per wheel) | Load check done ([05](05-speed-and-torque.md)) | ✅ done |
 | 7 | ~~Concept image~~ | Added as `docs/images/eksi6-concept.png` | ✅ done |
-| 8 | **First-test parts on hand?** Inline DC wattmeter (100 A, measures current and Wh), buck ≥60 V, **3×** 2N7000, 3× 100 Ω, 3× 100 kΩ, 2× 1 kΩ, battery dividers (2× 100 kΩ + 2× 6.8 kΩ), 100 nF caps, 40 A fuse, 2 A fuse, e-stop, 10 kΩ pot | Needed for the first power-up | ⏳ open |
+| 8 | **Order the parts** in the shopping list ([02](02-bill-of-materials.md)) | ESP32 steering | ⏳ ordering |
 | 9 | **Which DS-600 switches are CH3 and CH4** (read in the Serial Monitor) | ARM and turtle/rabbit mapping | ⏳ at first test |
 | 10 | **Track width**: centre of left wheel to centre of right wheel | Confirms turning geometry (≈ 1:1 looks good) | ⏳ open |
 | 11 | ~~Wheel spacing~~ → as built: ~240 mm pitch, wheels outside the 830 mm frame | Turning ratio ≈ 1, good | ✅ done |
@@ -22,6 +22,7 @@
 
 - [x] Power-on test of all 6 controllers ("OK" marks)
 - [x] Throttle test controllers 1–3: 1 and 2 forward, **3 backwards** (2 Dec)
+- [x] All 6 wheels on the scooter throttle: driving forward and backwards works (4 Dec)
 - [ ] Learning procedure on all 6 controllers (wheels turn chassis-forward); fixes controller 3
 - [ ] Label every small wire pair (reverse vs brake are both white/black)
 - [ ] Bench test one controller with a potentiometer; test the three-speed LOW setting
