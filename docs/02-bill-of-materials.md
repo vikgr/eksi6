@@ -12,7 +12,22 @@
 | Raspberry Pi Zero W, Orange Pi Zero | 1 each | Later: companion computer (camera, dashboard) |
 | Arduino | 1 | Spare / experiments |
 
-## Shopping list: ESP32 steering (order now)
+## Exact quantities for the ESP32 steering
+
+| Part | Exact qty |
+|---|---|
+| DC-DC buck converter, input ≥60 V, output 5 V | 1 |
+| 2N7000 MOSFET | 3 |
+| Resistor 1 kΩ | 2 |
+| Resistor 100 Ω | 3 |
+| Resistor 100 kΩ | 5 |
+| Resistor 6.8 kΩ | 2 |
+| Capacitor 100 nF | 2 |
+| Fuse 40 A + holder | 1 + 1 |
+| Fuse 2 A + holder | 1 + 1 |
+| Main switch ≥100 A DC | 1 |
+
+## Shopping list: ESP32 steering (with spares)
 
 | # | Part | Qty to order | Used for |
 |---|---|---|---|
