@@ -17,7 +17,7 @@
 | Part | Exact qty |
 |---|---|
 | DC-DC buck converter, input ≥60 V, output 5 V | 1 |
-| 2N7000 MOSFET | 3 |
+| 2N7000 MOSFET (or BS107: works, but its pin order depends on the maker, so check with a multimeter diode test) | 3 |
 | Resistor 1 kΩ | 2 |
 | Resistor 100 Ω | 3 |
 | Resistor 100 kΩ | 5 |
