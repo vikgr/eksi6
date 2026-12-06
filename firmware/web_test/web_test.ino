@@ -12,9 +12,9 @@
 // If the Wi-Fi does not connect, it makes its own network
 //   "eksi6-test", password "eksi6test", page at http://192.168.4.1
 //
-// SAFETY: wheels off the ground. The page must send a heartbeat every 200 ms;
-// if it stops (tab closed, Wi-Fi lost, laptop asleep) both outputs ramp to 0 V
-// within 0.5 s. Output voltage changes at most 1.5 V per second.
+// SAFETY: wheels off the ground. The page sends a heartbeat every 200 ms; if it stops
+// (tab closed, Wi-Fi lost, laptop asleep) both sides ramp down to 0.
+// Speed = start voltage + fraction * (max - start), ramped over the ramp time.
 
 #include <WiFi.h>
 #include <WebServer.h>
@@ -22,23 +22,65 @@
 #include <Preferences.h>
 
 // Same pins as the chassis firmware (green-board screws in brackets)
-const int PIN_SPD_L = 25;   // left throttle  -> controllers 1,2,3 green wire  [P25]
-const int PIN_SPD_R = 26;   // right throttle -> controllers 4,5,6 green wire  [P26]
-const int PIN_DIR_L = 27;   // reverse switch left  (only once the transistor is built)
-const int PIN_DIR_R = 14;   // reverse switch right (only once the transistor is built)
+// const int PIN_SPD_L = 25;   // left throttle  -> controllers 1,2,3 green wire  [P25]  (see Side L/R below)
+// const int PIN_SPD_R = 26;   // right throttle -> controllers 4,5,6 green wire  [P26]  (see Side L/R below)
+// const int PIN_DIR_L = 27;   // reverse switch left  (only once the transistor is built)  (see Side L/R below)
+// const int PIN_DIR_R = 14;   // reverse switch right (only once the transistor is built)  (see Side L/R below)
 const int PIN_BRAKE = 23;   // brake line (only once the transistor is built)
 
-const float V_MAX        = 3.20f;  // DAC limit
-const float RAMP_V_PER_S = 1.5f;
+// Reverse wiring option. The reverse plug (white + black) of each controller is shorted to reverse.
+//  true  = DIODE hack: white wires -> diode (stripe/cathode towards the ESP screw) -> ESP pin.
+//          ESP pin LOW = reverse, ESP pin floating = forward. No transistor needed.
+//  false = 2N7000/BS107 switch as in the wiring sheet: ESP pin HIGH = reverse.
+const bool REVERSE_WITH_DIODE = true;
+
+const float V_MAX            = 3.20f;  // DAC limit
 const uint32_t HEARTBEAT_TIMEOUT_MS = 500;
+const uint32_t REVERSE_PAUSE_MS     = 400;  // standstill before flipping direction
+const float CAL_V0 = 0.90f, CAL_RATE = 0.10f;  // "find start" sweep: from 0.9 V, +0.1 V per second
 
 Preferences prefs;
 WebServer server(80);
 
-float targetL = 0, targetR = 0, outL = 0, outR = 0;
-bool revL = false, revR = false, brake = false;
+// settings, sent by the page each heartbeat
+float vStart = 1.40f, vMax = 2.00f, rampSec = 4.0f;
+bool brake = false, calMode = false;
+float calV = 0;
 uint32_t lastBeat = 0, lastLoop = 0, lastPrint = 0;
 bool timedOut = true;
+
+struct Side {
+  int spdPin, dirPin;
+  float target = 0;     // -1..+1 from the page
+  float mag = 0;        // current speed fraction 0..1
+  int dir = 1;          // +1 forward, -1 reverse
+  uint32_t zeroSince = 0;
+  float volts = 0;
+};
+Side L{25, 27}, R{26, 14};
+
+void setDirPin(int pin, bool reverse) {
+  if (REVERSE_WITH_DIODE) {
+    if (reverse) { pinMode(pin, OUTPUT); digitalWrite(pin, LOW); }
+    else pinMode(pin, INPUT);             // floating: diode blocks, controller sees "forward"
+  } else {
+    pinMode(pin, OUTPUT); digitalWrite(pin, reverse ? HIGH : LOW);
+  }
+}
+
+void updateSide(Side &s, float dt, uint32_t now) {
+  float t = timedOut ? 0 : s.target;
+  int want = (t > 0.001f) ? 1 : (t < -0.001f ? -1 : 0);
+  float goal = (want == 0 || want == s.dir) ? fabsf(t) : 0;   // must stop before reversing
+  float up = dt / max(rampSec, 0.3f), down = up * 1.5f;       // stopping a bit quicker than starting
+  if (goal > s.mag) s.mag = min(goal, s.mag + up); else s.mag = max(goal, s.mag - down);
+  if (s.mag > 0.0005f) s.zeroSince = now;
+  else if (want != 0 && want != s.dir && now - s.zeroSince > REVERSE_PAUSE_MS) { s.dir = want; s.zeroSince = now; }
+  setDirPin(s.dirPin, s.dir < 0);
+  s.volts = (s.mag < 0.0005f) ? 0 : vStart + s.mag * (vMax - vStart);
+  if (calMode && !timedOut) s.volts = calV;
+  dacWrite(s.spdPin, (int)(constrain(s.volts, 0.0f, V_MAX) / 3.3f * 255.0f + 0.5f));
+}
 
 // ---------- serial line input (echoes, '*' for secrets) ----------
 String readLine(bool secret, uint32_t timeoutMs = 0) {
@@ -71,109 +113,103 @@ const char PAGE[] PROGMEM = R"HTML(<!doctype html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>eksi6 bench test</title>
 <style>
-body{font-family:system-ui,sans-serif;background:#2b2d31;color:#eee;margin:0;padding:12px;user-select:none;-webkit-user-select:none}
+body{font-family:system-ui,sans-serif;background:#2b2d31;color:#eee;margin:0;padding:12px;user-select:none;-webkit-user-select:none;max-width:520px}
 h1{font-size:20px;margin:0 0 8px;color:#ff8a1f}
 .card{background:#3a3d43;border-radius:12px;padding:12px;margin-bottom:12px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-button{font-size:18px;padding:14px 16px;border:0;border-radius:10px;background:#555a62;color:#fff;touch-action:none}
+button{font-size:18px;padding:12px 14px;border:0;border-radius:10px;background:#555a62;color:#fff;touch-action:none}
 button.on{background:#ff8a1f;color:#000}
-#stop{width:100%;font-size:28px;padding:22px;background:#d22;font-weight:bold}
-.drive button{width:110px;height:70px}
+#stop{width:100%;font-size:28px;padding:20px;background:#d22;font-weight:bold}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.pad button{height:86px;font-size:34px}
+.pad #c{background:#d22;font-size:18px}
+label{display:block;margin-top:8px}
 input[type=range]{width:100%}
-.big{font-size:26px;font-weight:bold;color:#ff8a1f}
+.big{font-size:24px;font-weight:bold;color:#ff8a1f}
 .small{font-size:13px;color:#aaa}
-#link{font-weight:bold}
 </style></head><body>
 <h1>eksi6 bench test &middot; <span id="link">connecting...</span></h1>
 <button id="stop">STOP</button>
 
 <div class="card">
- <div>Drive voltage: <span class="big" id="dv">1.20</span> V</div>
- <input type="range" id="drv" min="0" max="3.2" step="0.05" value="1.2">
- <div class="row">
-  <button onclick="setDrv(0.8)">0.8</button><button onclick="setDrv(1.0)">1.0</button>
-  <button onclick="setDrv(1.2)">1.2</button><button onclick="setDrv(1.5)">1.5</button>
-  <button onclick="setDrv(2.0)">2.0</button><button onclick="setDrv(2.5)">2.5</button>
+ <label>Speed: <b id="spv">30</b> %<input type="range" id="sp" min="5" max="100" step="5" value="30"></label>
+ <div class="pad">
+  <button data-l="0.35" data-r="1">&#8598;</button><button data-l="1" data-r="1">&#8593;</button><button data-l="1" data-r="0.35">&#8599;</button>
+  <button data-l="-1" data-r="1">&#8634;</button><button id="c">STOP</button><button data-l="1" data-r="-1">&#8635;</button>
+  <button data-l="-0.35" data-r="-1">&#8601;</button><button data-l="-1" data-r="-1">&#8595;</button><button data-l="-1" data-r="-0.35">&#8600;</button>
  </div>
- <div class="small">Hold a button below to drive. Release = stop (slow ramp down).</div>
- <div class="row drive" style="margin-top:8px">
-  <button data-l="1" data-r="1">&#9650; both</button>
-  <button data-l="1" data-r="0">LEFT only</button>
-  <button data-l="0" data-r="1">RIGHT only</button>
- </div>
+ <div class="small">Hold an arrow to drive, release to stop. &#8634;/&#8635; = turn on the spot (wheels in the air only for now). Reverse needs the reverse wires (see guide).</div>
  <div class="row" style="margin-top:8px">
-  <label><input type="checkbox" id="latch"> Latch (keep running without holding &mdash; for measuring with the multimeter)</label>
+  <div style="flex:1">Left <div class="big" id="ol">0.00 V</div></div>
+  <div style="flex:1">Right <div class="big" id="or">0.00 V</div></div>
  </div>
 </div>
 
 <div class="card">
- <div class="row">
-  <div style="flex:1">Left out <div class="big" id="ol">0.00 V</div></div>
-  <div style="flex:1">Right out <div class="big" id="or">0.00 V</div></div>
+ <b>Tuning</b>
+ <label>Start voltage (wheel just begins to turn): <b id="vsv"></b> V<input type="range" id="vs" min="0.8" max="2.5" step="0.02"></label>
+ <label>Voltage at 100 % speed: <b id="vmv"></b> V<input type="range" id="vm" min="1.0" max="3.2" step="0.05"></label>
+ <label>Ramp time 0 &rarr; full: <b id="rtv"></b> s<input type="range" id="rt" min="1" max="15" step="0.5"></label>
+ <div class="row" style="margin-top:10px">
+  <button id="cal">Hold: find start</button><span class="small">Hold it; the voltage climbs slowly from 0.9 V. Release the moment the wheels start turning &rarr; that becomes the start voltage.</span>
  </div>
- <div class="small">This is what the ESP32 sends on P25 (left) and P26 (right). Measure it between the screw and GND.</div>
-</div>
-
-<div class="card">
- <div class="small">Only useful after the transistor switches are built:</div>
- <div class="row" style="margin-top:6px">
-  <button id="rl">Reverse L</button><button id="rr">Reverse R</button><button id="bk">Brake</button>
- </div>
+ <div class="row" style="margin-top:8px"><button id="bk">Brake line</button><span class="small">(only once the brake wire is built)</span></div>
 </div>
 
 <script>
-let drv=1.2, l=0, r=0, revL=0, revR=0, brk=0, ok=false;
 const $=id=>document.getElementById(id);
-function setDrv(v){drv=v;$('drv').value=v;$('dv').textContent=v.toFixed(2);}
-$('drv').oninput=e=>setDrv(parseFloat(e.target.value));
-function stopAll(){l=0;r=0;$('latch').checked=false;document.querySelectorAll('.drive button').forEach(b=>b.classList.remove('on'));send();}
-$('stop').onpointerdown=stopAll;
-document.querySelectorAll('.drive button').forEach(b=>{
-  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);
-    if($('latch').checked && b.classList.contains('on')){stopAll();return;}
-    l=+b.dataset.l;r=+b.dataset.r;b.classList.add('on');send();};
-  const up=()=>{if($('latch').checked)return;l=0;r=0;b.classList.remove('on');send();};
-  b.onpointerup=up;b.onpointercancel=up;
-});
-function tog(id,key){$(id).onclick=()=>{window[key]=window[key]?0:1;$(id).classList.toggle('on',!!window[key]);send();};}
-window.revL=0;window.revR=0;window.brk=0;tog('rl','revL');tog('rr','revR');tog('bk','brk');
+let st={vs:1.40,vm:2.00,rt:4,sp:30};
+try{Object.assign(st,JSON.parse(localStorage.getItem('eksi6')||'{}'));}catch(e){}
+let l=0,r=0,brk=0,cal=0,lastCalV=0;
+function save(){try{localStorage.setItem('eksi6',JSON.stringify(st));}catch(e){}}
+function show(){for(const k of['vs','vm','rt','sp']){$(k).value=st[k];}
+ $('vsv').textContent=(+st.vs).toFixed(2);$('vmv').textContent=(+st.vm).toFixed(2);$('rtv').textContent=st.rt;$('spv').textContent=st.sp;}
+for(const k of['vs','vm','rt','sp'])$(k).oninput=e=>{st[k]=parseFloat(e.target.value);if(st.vm<st.vs+0.1)st.vm=+(st.vs+0.1).toFixed(2);show();save();};
+show();
+function stopAll(){l=0;r=0;cal=0;document.querySelectorAll('button.on').forEach(b=>{if(b.id!=='bk')b.classList.remove('on')});send();}
+$('stop').onpointerdown=stopAll;$('c').onpointerdown=stopAll;
+document.querySelectorAll('.pad button[data-l]').forEach(b=>{
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);const k=st.sp/100;l=+b.dataset.l*k;r=+b.dataset.r*k;b.classList.add('on');send();};
+ const up=()=>{l=0;r=0;b.classList.remove('on');send();};b.onpointerup=up;b.onpointercancel=up;});
+const cb=$('cal');
+cb.onpointerdown=e=>{e.preventDefault();cb.setPointerCapture(e.pointerId);l=0;r=0;cal=1;cb.classList.add('on');send();};
+const cup=()=>{if(!cal)return;cal=0;cb.classList.remove('on');if(lastCalV>0.9){st.vs=+Math.max(0.8,lastCalV-0.04).toFixed(2);if(st.vm<st.vs+0.1)st.vm=+(st.vs+0.3).toFixed(2);show();save();}send();};
+cb.onpointerup=cup;cb.onpointercancel=cup;
+$('bk').onclick=()=>{brk=brk?0:1;$('bk').classList.toggle('on',!!brk);send();};
 async function send(){
-  try{
-    const q=`/set?l=${(l*drv).toFixed(2)}&r=${(r*drv).toFixed(2)}&rl=${window.revL}&rr=${window.revR}&b=${window.brk}`;
-    const s=await (await fetch(q,{cache:'no-store'})).json();
-    $('ol').textContent=s.l.toFixed(2)+' V';$('or').textContent=s.r.toFixed(2)+' V';
-    $('link').textContent='connected';$('link').style.color='#6d6';
-  }catch(e){$('link').textContent='NO LINK';$('link').style.color='#f55';}
+ try{
+  const q=`/set?l=${l.toFixed(3)}&r=${r.toFixed(3)}&vs=${st.vs}&vm=${st.vm}&rt=${st.rt}&b=${brk}&cal=${cal}`;
+  const s=await(await fetch(q,{cache:'no-store'})).json();
+  $('ol').textContent=(s.dl<0?'R ':'')+s.l.toFixed(2)+' V';$('or').textContent=(s.dr<0?'R ':'')+s.r.toFixed(2)+' V';
+  if(cal)lastCalV=s.l;
+  $('link').textContent='connected';$('link').style.color='#6d6';
+ }catch(e){$('link').textContent='NO LINK';$('link').style.color='#f55';}
 }
 setInterval(send,200);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll();});
 </script></body></html>)HTML";
 
 void handleSet() {
-  float l = server.hasArg("l") ? server.arg("l").toFloat() : 0;
-  float r = server.hasArg("r") ? server.arg("r").toFloat() : 0;
-  targetL = constrain(l, 0.0f, V_MAX);
-  targetR = constrain(r, 0.0f, V_MAX);
-  revL  = server.arg("rl") == "1";
-  revR  = server.arg("rr") == "1";
-  brake = server.arg("b")  == "1";
+  L.target = constrain(server.arg("l").toFloat(), -1.0f, 1.0f);
+  R.target = constrain(server.arg("r").toFloat(), -1.0f, 1.0f);
+  if (server.hasArg("vs")) vStart = constrain(server.arg("vs").toFloat(), 0.5f, 2.8f);
+  if (server.hasArg("vm")) vMax = constrain(server.arg("vm").toFloat(), vStart, V_MAX);
+  if (server.hasArg("rt")) rampSec = constrain(server.arg("rt").toFloat(), 0.5f, 20.0f);
+  brake = server.arg("b") == "1";
+  bool cal = server.arg("cal") == "1";
+  if (cal && !calMode) calV = CAL_V0;
+  calMode = cal;
   lastBeat = millis();
-  char buf[64];
-  snprintf(buf, sizeof buf, "{\"l\":%.2f,\"r\":%.2f}", outL, outR);
+  char buf[96];
+  snprintf(buf, sizeof buf, "{\"l\":%.2f,\"r\":%.2f,\"dl\":%d,\"dr\":%d}", L.volts, R.volts, L.dir, R.dir);
   server.send(200, "application/json", buf);
-}
-
-float ramp(float out, float target, float dt) {
-  float step = RAMP_V_PER_S * dt;
-  if (target > out) return min(target, out + step);
-  return max(target, out - step);
 }
 
 void setup() {
   Serial.begin(115200);
-  pinMode(PIN_DIR_L, OUTPUT); pinMode(PIN_DIR_R, OUTPUT); pinMode(PIN_BRAKE, OUTPUT);
-  digitalWrite(PIN_DIR_L, LOW); digitalWrite(PIN_DIR_R, LOW); digitalWrite(PIN_BRAKE, LOW);
-  dacWrite(PIN_SPD_L, 0); dacWrite(PIN_SPD_R, 0);
+  setDirPin(L.dirPin, false); setDirPin(R.dirPin, false);
+  pinMode(PIN_BRAKE, OUTPUT); digitalWrite(PIN_BRAKE, LOW);
+  dacWrite(L.spdPin, 0); dacWrite(R.spdPin, 0);
   delay(500);
 
   prefs.begin("eksi6", false);
@@ -218,21 +254,18 @@ void loop() {
   server.handleClient();
   uint32_t now = millis();
   float dt = (now - lastLoop) / 1000.0f; lastLoop = now;
-
   timedOut = (now - lastBeat > HEARTBEAT_TIMEOUT_MS);
-  float tl = timedOut ? 0 : targetL, tr = timedOut ? 0 : targetR;
-  outL = ramp(outL, tl, dt);
-  outR = ramp(outR, tr, dt);
-  dacWrite(PIN_SPD_L, (int)(outL / 3.3f * 255.0f + 0.5f));
-  dacWrite(PIN_SPD_R, (int)(outR / 3.3f * 255.0f + 0.5f));
-  digitalWrite(PIN_DIR_L, revL && !timedOut ? HIGH : LOW);
-  digitalWrite(PIN_DIR_R, revR && !timedOut ? HIGH : LOW);
-  digitalWrite(PIN_BRAKE, brake || timedOut ? HIGH : LOW);
+  if (timedOut) calMode = false;
+  if (calMode) calV = min(calV + CAL_RATE * dt, 2.8f);
+  updateSide(L, dt, now);
+  updateSide(R, dt, now);
+  digitalWrite(PIN_BRAKE, brake ? HIGH : LOW);
 
   if (now - lastPrint > 500) {
     lastPrint = now;
-    Serial.printf("L %.2f V  R %.2f V  %s%s%s%s\n", outL, outR,
-                  timedOut ? "(no page)" : "page ok", revL ? " revL" : "", revR ? " revR" : "", brake ? " BRAKE" : "");
+    Serial.printf("L %s%.2f V  R %s%.2f V  start %.2f max %.2f ramp %.1fs %s%s%s\n",
+                  L.dir < 0 ? "REV " : "", L.volts, R.dir < 0 ? "REV " : "", R.volts, vStart, vMax, rampSec,
+                  timedOut ? "(no page)" : "page ok", calMode ? " FIND-START" : "", brake ? " BRAKE" : "");
   }
   delay(2);
 }
