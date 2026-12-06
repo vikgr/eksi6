@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>eksi6 – wiring sheet</title>
+<style>
+@page { size: A4; margin: 13mm 14mm 14mm 14mm; }
+body { font-family: 'DejaVu Sans', sans-serif; font-size: 10pt; color: #2C2C2A; line-height: 1.38; }
+h1 { font-size: 22pt; margin: 0 0 2mm; }
+h2 { font-size: 15pt; margin: 0 0 2.5mm; border-bottom: 2px solid #D85A30; padding-bottom: 1.5mm; }
+h3 { font-size: 12pt; margin: 4mm 0 1.5mm; color: #993C1D; }
+.page { page-break-after: always; }
+.page:last-child { page-break-after: auto; }
+.lead { font-size: 11pt; color: #5F5E5A; margin-bottom: 2.5mm; }
+img.diagram { display: block; margin: 1mm auto 3mm; border: 1px solid #D3D1C7; border-radius: 3mm; }
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 3mm; font-size: 10pt; }
+th, td { border: 1px solid #D3D1C7; padding: 1.3mm 2mm; text-align: left; vertical-align: top; }
+th { background: #F1EFE8; }
+.check td:first-child { width: 7mm; text-align: center; font-size: 13pt; }
+.warn { background: #FCEBEB; border-left: 4px solid #A32D2D; padding: 2.5mm 4mm; margin: 2.5mm 0; }
+.tip { background: #E1F5EE; border-left: 4px solid #0F6E56; padding: 2.5mm 4mm; margin: 2.5mm 0; }
+.mono, code { font-family: 'DejaVu Sans Mono', monospace; font-size: 9.5pt; background: #F1EFE8; padding: 0 1mm; border-radius: 1mm; }
+pre { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.8pt; background: #F1EFE8; padding: 2.5mm; border-radius: 2mm; white-space: pre-wrap; margin: 1.5mm 0 3mm; }
+ol li { margin-bottom: 1mm; }
+.small { font-size: 9pt; color: #5F5E5A; }
+.step { display: inline-block; background: #D85A30; color: white; border-radius: 50%; width: 6mm; height: 6mm; text-align: center; line-height: 6mm; font-weight: bold; font-size: 9pt; margin-right: 1.5mm; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>eksi6 · wiring sheet</h1>
+  <h2>1 · Green terminal board: left strip (USB at the top)</h2>
+  <img class="diagram" src="../docs/diagrams/esp32-terminal-board.svg" style="width:82%">
+  <h3>Step 1 · Throttle wires (now)</h3>
+  <table>
+    <tr><th>Controller wire</th><th>Board terminal</th></tr>
+    <tr><td><b>Green</b> of controllers 1, 2, 3 joined → <b>1 kΩ</b> →</td><td><b>P25</b></td></tr>
+    <tr><td><b>Green</b> of controllers 4, 5, 6 joined → <b>1 kΩ</b> →</td><td><b>P26</b></td></tr>
+    <tr><td><b>Black</b> of all 6 joined</td><td><b>GND</b> (between P12 and P13)</td></tr>
+    <tr><td><b>Red</b> of all 6</td><td><b>NOT connected</b>: insulate each one</td></tr>
+  </table>
+  <div class="tip"><b>Check first:</b> scooter throttle unplugged, ESP32 not connected, controllers on: measure green → black. ~0 V = OK. ~5 V = stop, ask Claude.</div>
+</div>
+
+<div class="page">
+  <h2>2 · Receiver HotRC F-06A → green board</h2>
+  <img class="diagram" src="../docs/diagrams/receiver-to-esp32.svg" style="width:88%">
+  <table>
+    <tr><th>Receiver pin</th><th>Board terminal</th></tr>
+    <tr><td>CH1 signal (wheel)</td><td><b>P34</b></td></tr>
+    <tr><td>CH2 signal (trigger)</td><td><b>P35</b></td></tr>
+    <tr><td>CH3 signal (arm)</td><td><b>P32</b></td></tr>
+    <tr><td>CH4 signal (turtle/rabbit)</td><td><b>P33</b></td></tr>
+    <tr><td>+ (middle pin of any row)</td><td><b>5V</b> (bottom)</td></tr>
+    <tr><td>− (outer pin of any row)</td><td><b>GND</b> (bottom)</td></tr>
+  </table>
+  <ul>
+    <li>Each receiver row: <b>signal · + · −</b>. One + and one − power the whole receiver.</li>
+    <li>ESP32 on USB → board <b>5V</b> gives ~4.7 V: enough (receiver needs 4–9 V). Never use 3V3.</li>
+    <li>Signal check: multimeter DC, CH1 signal to −, transmitter on: ~0.25 V = OK; ~0.37 V = put 1 kΩ in series on each signal wire.</li>
+  </ul>
+  <h3>First RC test</h3>
+  <table class="check">
+    <tr><td>☐</td><td>Monitor open: CH1/CH2 move with wheel and trigger, <code>sig 1</code>.</td></tr>
+    <tr><td>☐</td><td>Note which DS-600 controls change CH3 and CH4.</td></tr>
+    <tr><td>☐</td><td>Wheels in the air, controllers on, trigger centred → flip ARM → <code>arm 1</code>.</td></tr>
+    <tr><td>☐</td><td>Pull gently: wheels start smoothly. Turn the wheel: one side slows. (Reverse comes with the 2N7000/BS107 switches.)</td></tr>
+    <tr><td>☐</td><td>Transmitter off → wheels slow down and stop.</td></tr>
+  </table>
+  <p class="small">Source: github.com/vikgr/eksi6 · docs/01-first-test-wiring.md · docs/08-flash-firmware.md</p>
+</div>
+
+</body>
+</html>
