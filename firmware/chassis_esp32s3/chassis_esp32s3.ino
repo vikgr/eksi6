@@ -51,7 +51,7 @@ const float FAILSAFE_DECEL_KMH_S = 5.0f; // signal lost / disarmed: 5 -> 0 in ~2
 // ---------- throttle output ----------
 const float V_START    = 0.80f; // throttle voltage where controllers start to turn (measure with a pot)
 const float V_TOP      = 3.20f; // max filtered PWM voltage
-const float DEADBAND   = 0.06f; // stick/trigger centre deadband
+const float DEADBAND   = 0.10f; // stick/trigger centre deadband (DS-600 trigger rest wanders 1550..1580 us)
 const float STEER_GAIN = 0.7f;  // how strong turning is
 const bool  INVERT_L   = false; // flip if left side runs backwards
 const bool  INVERT_R   = true;  // right side is mirrored, usually needs inverting
@@ -124,6 +124,7 @@ struct Side {
   float acc = 0;            // current acceleration, km/h per s (signed)
   int8_t dirState = 1;      // +1 forward, -1 reverse
   uint32_t lastMoving = 0;
+  float volts = 0;          // last voltage sent to the green throttle wire
 };
 Side L{PIN_SPD_L, PIN_DIR_L, INVERT_L};
 Side R{PIN_SPD_R, PIN_DIR_R, INVERT_R};
@@ -133,6 +134,7 @@ void writeSide(Side &s) {
   digitalWrite(s.dirPin, rev ? HIGH : LOW);   // HIGH -> transistor on -> DIR to GND
   float frac = s.kmh / KMH_RABBIT;            // 0..1 of top speed
   float v = (s.kmh < 0.05f) ? 0.0f : V_START + frac * OUT_AT_RABBIT * (V_TOP - V_START);
+  s.volts = v;
   ledcWrite(s.spdPin, (uint32_t)(v / 3.3f * 1023.0f));
 }
 
@@ -238,9 +240,9 @@ void loop() {
 
   if (now - lastPrint > 200) {
     lastPrint = now;
-    Serial.printf("CH1 %4u CH2 %4u CH3 %4u CH4 %4u | sig %d arm %d %s | L %+.2f R %+.2f km/h | bat %.1f V (%.1f / %.1f)%s%s%s%s\n",
+    Serial.printf("CH1 %4u CH2 %4u CH3 %4u CH4 %4u | sig %d arm %d %s | L %+.2f R %+.2f km/h (%.2f / %.2f V) | bat %.1f V (%.1f / %.1f)%s%s%s%s\n",
                   w1, w2, w3, w4, signalOk, armed, (rabbit && !battLow) ? "RABBIT" : "turtle",
-                  L.kmh * L.dirState, R.kmh * R.dirState, vTotal, vPack1, vPack2,
+                  L.kmh * L.dirState, R.kmh * R.dirState, L.volts, R.volts, vTotal, vPack1, vPack2,
                   battSense ? "" : " NO-BATT-SENSE", (battSense && !midSense) ? " NO-MID-SENSE" : "",
                   battCut ? " LOW-CUTOFF" : (battLow ? " low" : ""), brake ? " BRAKE" : "");
   }
