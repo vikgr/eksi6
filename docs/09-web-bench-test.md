@@ -51,3 +51,13 @@ If `eksi6.local` is not found, set `upload_port` in platformio.ini to the ESP's 
 
 Motors are forced off during an update. The RC firmware (`env:esp32`) has no Wi-Fi yet;
 plan: merge the web page + OTA into it so one firmware does RC, web and updates.
+
+## Update from the page (no laptop) — from build v3
+Every push to `main` makes GitHub Actions build the web firmware and publish it to the release
+**web-latest** (`firmware.bin` + `version.txt` = build number).
+On the page: **Firmware → Check for update → Install build N**. The ESP downloads the file from
+GitHub, flashes itself and reboots (~60 s). Motors are off during the update.
+If the download fails, the old firmware keeps running.
+
+Driving (v3): with "Reverse wires are connected" off, backward commands stop that side
+instead of driving forward. Diagonals keep the inner side still.

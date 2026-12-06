@@ -22,6 +22,17 @@
 #include <Preferences.h>
 #include <ArduinoOTA.h>
 #include <Update.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
+#include <HTTPUpdate.h>
+
+// Build number, set by GitHub Actions (PLATFORMIO_BUILD_FLAGS=-DFW_BUILD=<run number>). 0 = built on a laptop.
+#ifndef FW_BUILD
+#define FW_BUILD 0
+#endif
+// "Update from GitHub" button: the ESP downloads the newest build that GitHub Actions published here.
+const char *FW_URL  = "https://github.com/vikgr/eksi6/releases/download/web-latest/firmware.bin";
+const char *VER_URL = "https://github.com/vikgr/eksi6/releases/download/web-latest/version.txt";
 
 // Same pins as the chassis firmware (green-board screws in brackets)
 // const int PIN_SPD_L = 25;   // left throttle  -> controllers 1,2,3 green wire  [P25]  (see Side L/R below)
@@ -167,11 +178,12 @@ input[type=range]{width:100%}
 <div class="card">
  <label>Speed: <b id="spv">30</b> %<input type="range" id="sp" min="5" max="100" step="5" value="30"></label>
  <div class="pad">
-  <button data-l="0.35" data-r="1">&#8598;</button><button data-l="1" data-r="1">&#8593;</button><button data-l="1" data-r="0.35">&#8599;</button>
+  <button data-l="0" data-r="1">&#8598;</button><button data-l="1" data-r="1">&#8593;</button><button data-l="1" data-r="0">&#8599;</button>
   <button data-l="-1" data-r="1">&#8634;</button><button id="c">STOP</button><button data-l="1" data-r="-1">&#8635;</button>
-  <button data-l="-0.35" data-r="-1">&#8601;</button><button data-l="-1" data-r="-1">&#8595;</button><button data-l="-1" data-r="-0.35">&#8600;</button>
+  <button data-l="0" data-r="-1">&#8601;</button><button data-l="-1" data-r="-1">&#8595;</button><button data-l="-1" data-r="0">&#8600;</button>
  </div>
- <div class="small">Hold an arrow to drive, release to stop. &#8634;/&#8635; = turn on the spot (wheels in the air only for now). Reverse needs the reverse wires (see guide).</div>
+ <div class="small">Hold an arrow to drive, release to stop. Diagonals: inner side stands still. &#8634;/&#8635;: one side forward, other side backwards (or standing still while reverse is not wired).</div>
+ <label style="margin-top:10px"><input type="checkbox" id="rev"> Reverse wires are connected (diodes / transistors). Off = backward commands just stop that side.</label>
  <div class="row" style="margin-top:8px">
   <div style="flex:1">Left <div class="big" id="ol">0.00 V</div></div>
   <div style="flex:1">Right <div class="big" id="or">0.00 V</div></div>
@@ -189,20 +201,29 @@ input[type=range]{width:100%}
  <div class="row" style="margin-top:8px"><button id="bk">Brake line</button><span class="small">(only once the brake wire is built)</span></div>
 </div>
 
+<div class="card">
+ <b>Firmware</b> <span class="small" id="fwv"></span>
+ <div class="row" style="margin-top:8px">
+  <button id="chk">Check for update</button><button id="upd" style="display:none">Install update</button>
+ </div>
+ <div class="small" id="fwmsg"></div>
+</div>
+
 <script>
 const $=id=>document.getElementById(id);
-let st={vs:1.40,vm:2.00,rt:4,sp:30};
+let st={vs:1.60,vm:2.00,rt:4,sp:30,rev:false};
 try{Object.assign(st,JSON.parse(localStorage.getItem('eksi6')||'{}'));}catch(e){}
 let l=0,r=0,brk=0,cal=0,lastCalV=0;
 function save(){try{localStorage.setItem('eksi6',JSON.stringify(st));}catch(e){}}
 function show(){for(const k of['vs','vm','rt','sp']){$(k).value=st[k];}
  $('vsv').textContent=(+st.vs).toFixed(2);$('vmv').textContent=(+st.vm).toFixed(2);$('rtv').textContent=st.rt;$('spv').textContent=st.sp;}
 for(const k of['vs','vm','rt','sp'])$(k).oninput=e=>{st[k]=parseFloat(e.target.value);if(st.vm<st.vs+0.1)st.vm=+(st.vs+0.1).toFixed(2);show();save();};
+$('rev').checked=!!st.rev;$('rev').onchange=e=>{st.rev=e.target.checked;save();stopAll();};
 show();
 function stopAll(){l=0;r=0;cal=0;document.querySelectorAll('button.on').forEach(b=>{if(b.id!=='bk')b.classList.remove('on')});send();}
 $('stop').onpointerdown=stopAll;$('c').onpointerdown=stopAll;
 document.querySelectorAll('.pad button[data-l]').forEach(b=>{
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);const k=st.sp/100;l=+b.dataset.l*k;r=+b.dataset.r*k;b.classList.add('on');send();};
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);const k=st.sp/100;l=+b.dataset.l*k;r=+b.dataset.r*k;if(!st.rev){l=Math.max(0,l);r=Math.max(0,r);}b.classList.add('on');send();};
  const up=()=>{l=0;r=0;b.classList.remove('on');send();};b.onpointerup=up;b.onpointercancel=up;});
 const cb=$('cal');
 cb.onpointerdown=e=>{e.preventDefault();cb.setPointerCapture(e.pointerId);l=0;r=0;cal=1;cb.classList.add('on');send();};
@@ -211,7 +232,7 @@ cb.onpointerup=cup;cb.onpointercancel=cup;
 $('bk').onclick=()=>{brk=brk?0:1;$('bk').classList.toggle('on',!!brk);send();};
 async function send(){
  try{
-  const q=`/set?l=${l.toFixed(3)}&r=${r.toFixed(3)}&vs=${st.vs}&vm=${st.vm}&rt=${st.rt}&b=${brk}&cal=${cal}`;
+  const q=`/set?l=${l.toFixed(3)}&r=${r.toFixed(3)}&vs=${st.vs}&vm=${st.vm}&rt=${st.rt}&b=${brk}&cal=${cal}&rev=${st.rev?1:0}`;
   const s=await(await fetch(q,{cache:'no-store'})).json();
   $('ol').textContent=(s.dl<0?'R ':'')+s.l.toFixed(2)+' V';$('or').textContent=(s.dr<0?'R ':'')+s.r.toFixed(2)+' V';
   if(cal)lastCalV=s.l;
@@ -219,12 +240,26 @@ async function send(){
  }catch(e){$('link').textContent='NO LINK';$('link').style.color='#f55';}
 }
 setInterval(send,200);
+async function fw(){try{const j=await(await fetch('/fw',{cache:'no-store'})).json();$('fwv').textContent='build '+j.cur+(j.busy?' - updating...':'');return j;}catch(e){}}
+fw();
+$('chk').onclick=async()=>{$('fwmsg').textContent='Asking GitHub...';
+ try{const j=await(await fetch('/fw?check=1',{cache:'no-store'})).json();
+  if(j.latest<0){$('fwmsg').textContent='Could not reach GitHub.';return;}
+  $('fwmsg').textContent=`Installed: build ${j.cur}.  Newest on GitHub: build ${j.latest}.`;
+  $('upd').style.display='inline-block';$('upd').textContent=j.latest>j.cur?'Install build '+j.latest:'Reinstall build '+j.latest;
+ }catch(e){$('fwmsg').textContent='No answer from the ESP.';}};
+$('upd').onclick=async()=>{if(!confirm('Motors will stop. Download and install the newest firmware?'))return;
+ stopAll();await fetch('/fw?go=1',{cache:'no-store'});
+ $('fwmsg').textContent='Downloading and installing... the page reloads itself in about 60 s. Do not switch the ESP off.';
+ let t=0;const iv=setInterval(async()=>{t++;try{const r=await fetch('/fw',{cache:'no-store'});if(r.ok&&t>8){const j=await r.json();if(!j.busy){clearInterval(iv);location.reload();}}}catch(e){}
+  if(t>60){clearInterval(iv);$('fwmsg').textContent='Taking long - reload the page by hand.';}},2000);};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll();});
 </script></body></html>)HTML";
 
 void handleSet() {
   L.target = constrain(server.arg("l").toFloat(), -1.0f, 1.0f);
   R.target = constrain(server.arg("r").toFloat(), -1.0f, 1.0f);
+  if (server.arg("rev") != "1") { L.target = max(L.target, 0.0f); R.target = max(R.target, 0.0f); }  // no reverse wiring: never request reverse
   if (server.hasArg("vs")) vStart = constrain(server.arg("vs").toFloat(), 0.5f, 2.8f);
   if (server.hasArg("vm")) vMax = constrain(server.arg("vm").toFloat(), vStart, V_MAX);
   if (server.hasArg("rt")) rampSec = constrain(server.arg("rt").toFloat(), 0.5f, 20.0f);
@@ -238,6 +273,42 @@ void handleSet() {
   server.send(200, "application/json", buf);
 }
 
+// ---------- update from GitHub ----------
+bool ghUpdateRequested = false;
+
+long fetchLatestBuild() {
+  WiFiClientSecure c; c.setInsecure();          // TODO: pin GitHub's root certificate
+  HTTPClient h;
+  h.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
+  h.setTimeout(8000);
+  if (!h.begin(c, VER_URL)) return -1;
+  int code = h.GET();
+  long v = (code == 200) ? h.getString().toInt() : -1;
+  h.end();
+  return v;
+}
+
+void handleFw() {
+  long latest = -2;
+  if (server.hasArg("check")) latest = fetchLatestBuild();
+  if (server.hasArg("go")) { motorsOff(); otaBusy = true; ghUpdateRequested = true; }
+  char buf[80];
+  snprintf(buf, sizeof buf, "{\"cur\":%d,\"latest\":%ld,\"busy\":%d}", FW_BUILD, latest, otaBusy ? 1 : 0);
+  server.send(200, "application/json", buf);
+}
+
+void runGithubUpdate() {
+  Serial.println("Update from GitHub: downloading...");
+  WiFiClientSecure c; c.setInsecure();
+  httpUpdate.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
+  httpUpdate.rebootOnUpdate(true);
+  httpUpdate.onProgress([](int a, int b) { Serial.printf("GitHub update %d%%\r", b ? a * 100 / b : 0); });
+  t_httpUpdate_return r = httpUpdate.update(c, FW_URL);
+  if (r == HTTP_UPDATE_FAILED)
+    Serial.printf("GitHub update FAILED: %s\n", httpUpdate.getLastErrorString().c_str());
+  otaBusy = false;   // only reached when it failed (success reboots)
+}
+
 void setup() {
   Serial.begin(115200);
   setDirPin(L.dirPin, false); setDirPin(R.dirPin, false);
@@ -246,7 +317,7 @@ void setup() {
   delay(500);
 
   prefs.begin("eksi6", false);
-  Serial.println("\n\neksi6 Wi-Fi bench test");
+  Serial.printf("\n\neksi6 Wi-Fi bench test - build %d\n", FW_BUILD);
   if (prefs.getString("pass", "").length() == 0 && prefs.getString("ssid", "").length() == 0) {
     askWifi();
   } else {
@@ -278,6 +349,7 @@ void setup() {
 
   server.on("/", []() { server.send_P(200, "text/html", PAGE); });
   server.on("/set", handleSet);
+  server.on("/fw", handleFw);
 
   server.on("/update", HTTP_GET, []() {
     if (!server.authenticate(OTA_USER, OTA_PASS)) return server.requestAuthentication();
@@ -319,6 +391,7 @@ void setup() {
 void loop() {
   ArduinoOTA.handle();
   server.handleClient();
+  if (ghUpdateRequested) { ghUpdateRequested = false; delay(300); runGithubUpdate(); }
   if (otaBusy) { motorsOff(); return; }
   uint32_t now = millis();
   float dt = (now - lastLoop) / 1000.0f; lastLoop = now;
