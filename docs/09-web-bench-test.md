@@ -33,3 +33,21 @@ Each controller's reverse plug (white + black) reverses when shorted. Black is a
 ```
 ESP pin LOW = reverse, floating = forward; the diode keeps the controller's pull-up voltage
 (often 5 V) away from the 3.3 V ESP pin. Firmware stops, waits 0.4 s, then flips direction.
+
+## Over-the-air update (no USB)
+One last USB upload (`pio run -e web -t upload`) installs the OTA-capable firmware and new
+partition table. After that, either:
+
+**A · From PlatformIO (Fedora):**
+```bash
+sudo firewall-cmd --add-port=45232/tcp     # once per boot (add --permanent to keep it)
+cd ~/eksi6 && git pull && cd firmware
+pio run -e web_ota -t upload
+```
+If `eksi6.local` is not found, set `upload_port` in platformio.ini to the ESP's IP.
+
+**B · From the browser:** `pio run -e web` → open `http://eksi6.local/update`
+(user `eksi6`, password `eksi6update`) → choose `firmware/.pio/build/web/firmware.bin` → Upload.
+
+Motors are forced off during an update. The RC firmware (`env:esp32`) has no Wi-Fi yet;
+plan: merge the web page + OTA into it so one firmware does RC, web and updates.

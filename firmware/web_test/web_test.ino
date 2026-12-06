@@ -20,6 +20,8 @@
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include <Preferences.h>
+#include <ArduinoOTA.h>
+#include <Update.h>
 
 // Same pins as the chassis firmware (green-board screws in brackets)
 // const int PIN_SPD_L = 25;   // left throttle  -> controllers 1,2,3 green wire  [P25]  (see Side L/R below)
@@ -42,12 +44,38 @@ const float CAL_V0 = 0.90f, CAL_RATE = 0.10f;  // "find start" sweep: from 0.9 V
 Preferences prefs;
 WebServer server(80);
 
+// ---- Over-the-air update ----
+// From the laptop:  pio run -e web_ota -t upload          (PlatformIO, password below)
+// Or in a browser:  http://eksi6.local/update  -> pick firmware.bin -> Upload
+const char *OTA_USER = "eksi6";
+const char *OTA_PASS = "eksi6update";   // change it here (both ways use it), re-upload once by USB
+
+const char UPDATE_PAGE[] PROGMEM = R"HTML(<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>eksi6 update</title><style>body{font-family:system-ui;background:#2b2d31;color:#eee;padding:16px}button,input{font-size:18px;padding:10px}
+#bar{height:22px;background:#555;border-radius:8px;margin-top:12px}#fill{height:100%;width:0;background:#ff8a1f;border-radius:8px}</style></head><body>
+<h2 style="color:#ff8a1f">eksi6 firmware update</h2>
+<p>File: <b>firmware/.pio/build/<i>web</i>/firmware.bin</b> (run <code>pio run -e web</code> first)</p>
+<input type="file" id="f" accept=".bin"> <button onclick="go()">Upload</button>
+<div id="bar"><div id="fill"></div></div><p id="msg"></p>
+<script>
+function go(){const f=document.getElementById('f').files[0];if(!f)return;
+ const x=new XMLHttpRequest();const fd=new FormData();fd.append('fw',f);
+ x.upload.onprogress=e=>{document.getElementById('fill').style.width=(100*e.loaded/e.total)+'%';};
+ x.onload=()=>{document.getElementById('msg').textContent=x.responseText+(x.status==200?' - restarting, the page comes back in ~15 s.':'');
+   if(x.status==200)setTimeout(()=>location.href='/',15000);};
+ x.open('POST','/update');x.send(fd);}
+</script></body></html>)HTML";
+
+void motorsOff();   // defined below
+
+
 // settings, sent by the page each heartbeat
 float vStart = 1.40f, vMax = 2.00f, rampSec = 4.0f;
 bool brake = false, calMode = false;
 float calV = 0;
 uint32_t lastBeat = 0, lastLoop = 0, lastPrint = 0;
 bool timedOut = true;
+bool otaBusy = false;   // during an update the motors stay off
 
 struct Side {
   int spdPin, dirPin;
@@ -58,6 +86,11 @@ struct Side {
   float volts = 0;
 };
 Side L{25, 27}, R{26, 14};
+
+void motorsOff() {
+  L.target = R.target = 0; L.mag = R.mag = 0; L.volts = R.volts = 0; calMode = false;
+  dacWrite(L.spdPin, 0); dacWrite(R.spdPin, 0);
+}
 
 void setDirPin(int pin, bool reverse) {
   if (REVERSE_WITH_DIODE) {
@@ -242,16 +275,51 @@ void setup() {
     WiFi.softAP("eksi6-test", "eksi6test");
     Serial.printf(">>> Join it, then open  http://%s\n", WiFi.softAPIP().toString().c_str());
   }
-  MDNS.begin("eksi6");
 
   server.on("/", []() { server.send_P(200, "text/html", PAGE); });
   server.on("/set", handleSet);
+
+  server.on("/update", HTTP_GET, []() {
+    if (!server.authenticate(OTA_USER, OTA_PASS)) return server.requestAuthentication();
+    server.send_P(200, "text/html", UPDATE_PAGE);
+  });
+  server.on("/update", HTTP_POST, []() {
+    if (!server.authenticate(OTA_USER, OTA_PASS)) return server.requestAuthentication();
+    bool ok = !Update.hasError();
+    server.send(ok ? 200 : 500, "text/plain", ok ? "Update OK" : "Update FAILED");
+    if (ok) { delay(500); ESP.restart(); }
+  }, []() {
+    if (!server.authenticate(OTA_USER, OTA_PASS)) return;
+    HTTPUpload &u = server.upload();
+    if (u.status == UPLOAD_FILE_START) {
+      motorsOff(); otaBusy = true;
+      Serial.printf("Web update: %s\n", u.filename.c_str());
+      Update.begin(UPDATE_SIZE_UNKNOWN);
+    } else if (u.status == UPLOAD_FILE_WRITE) {
+      Update.write(u.buf, u.currentSize);
+    } else if (u.status == UPLOAD_FILE_END) {
+      if (Update.end(true)) Serial.printf("Web update done: %u bytes\n", u.totalSize);
+      else Update.printError(Serial);
+    } else if (u.status == UPLOAD_FILE_ABORTED) {
+      Update.abort(); otaBusy = false;
+    }
+  });
   server.begin();
+
+  ArduinoOTA.setHostname("eksi6");
+  ArduinoOTA.setPassword(OTA_PASS);
+  ArduinoOTA.onStart([]() { motorsOff(); otaBusy = true; Serial.println("OTA update started - motors off"); });
+  ArduinoOTA.onEnd([]() { Serial.println("\nOTA done, restarting"); });
+  ArduinoOTA.onProgress([](unsigned int a, unsigned int b) { Serial.printf("OTA %u%%\r", a * 100 / b); });
+  ArduinoOTA.onError([](ota_error_t e) { Serial.printf("OTA error %u\n", e); otaBusy = false; });
+  ArduinoOTA.begin();
   lastLoop = millis();
 }
 
 void loop() {
+  ArduinoOTA.handle();
   server.handleClient();
+  if (otaBusy) { motorsOff(); return; }
   uint32_t now = millis();
   float dt = (now - lastLoop) / 1000.0f; lastLoop = now;
   timedOut = (now - lastBeat > HEARTBEAT_TIMEOUT_MS);

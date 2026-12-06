@@ -13,4 +13,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install platformio
-      - run: pio run -d firmware -e esp32 -e s3 -e web
+      - run: pio run -d firmware -e esp32 -e s3 -e web -e web_ota

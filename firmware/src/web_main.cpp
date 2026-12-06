@@ -4,4 +4,6 @@
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include <Preferences.h>
+#include <ArduinoOTA.h>
+#include <Update.h>
 #include "../web_test/web_test.ino"
