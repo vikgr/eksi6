@@ -73,6 +73,8 @@ The expansion board is labelled for a **38-pin** ESP32; ours is a **30-pin** one
 
 ![Insert the ESP32](diagrams/esp32-insert.svg)
 
+![Green board wiring](diagrams/green-board-wiring.svg)
+
 ![Corrected terminal map](diagrams/esp32-terminal-board.svg)
 
 Before powering anything, multimeter in beep mode: **ESP32 pin GND ↔ terminal "P13"**, **D25 ↔ "P25"**, **VIN ↔ "SD2"**, **EN ↔ "EN"**. If any of these does not beep, stop and report.

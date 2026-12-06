@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="693" viewBox="0 0 680 693"><rect width="680" height="693" fill="#ffffff"/>
+<text x="20" y="26" font-family='DejaVu Sans,Arial,sans-serif' font-size="16" font-weight="bold" fill="#2C2C2A">Green board: what goes on which screw</text>
+<text x="20" y="46" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#5F5E5A">Board as in your photo: the 5V / CLK end at the top. ESP32 USB pointing to the top.</text>
+<rect x="20" y="66" width="330" height="543" rx="8" fill="#2C2C2A"/>
+<rect x="110" y="130" width="130" height="423" rx="5" fill="#185FA5"/><rect x="160" y="122" width="30" height="16" rx="3" fill="#B4B2A9"/><text x="175" y="160" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#FFFFFF" text-anchor="middle">USB</text><text x="175" y="533" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="middle">antenna</text><text x="175" y="346.5" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">ESP32</text>
+<circle cx="40" cy="90" r="9" fill="#888780"/><text x="56" y="94" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">CLK</text>
+<circle cx="40" cy="117" r="9" fill="#888780"/><text x="56" y="121" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">SD0</text>
+<circle cx="40" cy="144" r="9" fill="#888780"/><text x="56" y="148" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">SD1</text>
+<circle cx="40" cy="171" r="9" fill="#888780"/><text x="56" y="175" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">P15</text>
+<circle cx="40" cy="198" r="9" fill="#888780"/><text x="56" y="202" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">P2</text>
+<circle cx="40" cy="225" r="9" fill="#888780"/><text x="56" y="229" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">P0</text>
+<circle cx="40" cy="252" r="9" fill="#888780"/><text x="56" y="256" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">P4</text>
+<circle cx="40" cy="279" r="9" fill="#888780"/><text x="56" y="283" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">P16</text>
+<circle cx="40" cy="306" r="9" fill="#888780"/><text x="56" y="310" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">P17</text>
+<circle cx="40" cy="333" r="9" fill="#888780"/><text x="56" y="337" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">P5</text>
+<circle cx="40" cy="360" r="9" fill="#888780"/><text x="56" y="364" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">P18</text>
+<circle cx="40" cy="387" r="9" fill="#888780"/><text x="56" y="391" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">P19</text>
+<circle cx="40" cy="414" r="9" fill="#888780"/><text x="56" y="418" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">GND</text>
+<circle cx="40" cy="441" r="9" fill="#888780"/><text x="56" y="445" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">P21</text>
+<circle cx="40" cy="468" r="9" fill="#888780"/><text x="56" y="472" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">RX</text>
+<circle cx="40" cy="495" r="9" fill="#888780"/><text x="56" y="499" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">TX</text>
+<circle cx="40" cy="522" r="9" fill="#888780"/><text x="56" y="526" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">P22</text>
+<circle cx="40" cy="549" r="9" fill="#5DCAA5"/><text x="56" y="553" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">P23</text>
+<circle cx="40" cy="576" r="9" fill="#888780"/><text x="56" y="580" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF">GND</text>
+<text x="352" y="94" font-family='DejaVu Sans,Arial,sans-serif' font-size="10.5" font-weight="bold" fill="#A32D2D">✗ do not use</text>
+<circle cx="330" cy="90" r="9" fill="#A32D2D" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="94" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">5V</text>
+<text x="352" y="121" font-family='DejaVu Sans,Arial,sans-serif' font-size="10.5" font-weight="bold" fill="#A32D2D">✗ do not use</text>
+<circle cx="330" cy="117" r="9" fill="#A32D2D" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="121" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">GND</text>
+<circle cx="330" cy="144" r="9" fill="#888780" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="148" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">SD3</text>
+<line x1="339" y1="171" x2="400" y2="171" stroke="#E24B4A" stroke-width="3"/>
+<rect x="400" y="160" width="270" height="22" rx="4" fill="#FCEBEB" stroke="#E24B4A"/><text x="408" y="175" font-family='DejaVu Sans,Arial,sans-serif' font-size="11.5" font-weight="bold" fill="#791F1F">Receiver +  (CH1 row, middle pin)</text>
+<circle cx="330" cy="171" r="9" fill="#E24B4A" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="175" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">SD2</text>
+<line x1="339" y1="198" x2="400" y2="198" stroke="#2C2C2A" stroke-width="3"/>
+<rect x="400" y="187" width="270" height="22" rx="4" fill="#F1EFE8" stroke="#2C2C2A"/><text x="408" y="202" font-family='DejaVu Sans,Arial,sans-serif' font-size="11.5" font-weight="bold" fill="#2C2C2A">GROUND: all 6 black + receiver −</text>
+<circle cx="330" cy="198" r="9" fill="#2C2C2A" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="202" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">P13</text>
+<text x="352" y="229" font-family='DejaVu Sans,Arial,sans-serif' font-size="10.5" font-weight="bold" fill="#A32D2D">✗ do not use</text>
+<circle cx="330" cy="225" r="9" fill="#A32D2D" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="229" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">GND</text>
+<circle cx="330" cy="252" r="9" fill="#888780" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="256" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">P12</text>
+<text x="352" y="283" font-family='DejaVu Sans,Arial,sans-serif' font-size="10.5" fill="#5F5E5A">later</text>
+<circle cx="330" cy="279" r="9" fill="#5DCAA5" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="283" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">P14</text>
+<text x="352" y="310" font-family='DejaVu Sans,Arial,sans-serif' font-size="10.5" fill="#5F5E5A">later</text>
+<circle cx="330" cy="306" r="9" fill="#5DCAA5" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="310" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">P27</text>
+<line x1="339" y1="333" x2="400" y2="333" stroke="#7F77DD" stroke-width="3"/>
+<rect x="400" y="322" width="270" height="22" rx="4" fill="#EEEDFE" stroke="#7F77DD"/><text x="408" y="337" font-family='DejaVu Sans,Arial,sans-serif' font-size="11.5" font-weight="bold" fill="#3C3489">Green of 4-5-6 → 1 kΩ → here</text>
+<circle cx="330" cy="333" r="9" fill="#7F77DD" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="337" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">P26</text>
+<line x1="339" y1="360" x2="400" y2="360" stroke="#7F77DD" stroke-width="3"/>
+<rect x="400" y="349" width="270" height="22" rx="4" fill="#EEEDFE" stroke="#7F77DD"/><text x="408" y="364" font-family='DejaVu Sans,Arial,sans-serif' font-size="11.5" font-weight="bold" fill="#3C3489">Green of 1-2-3 → 1 kΩ → here</text>
+<circle cx="330" cy="360" r="9" fill="#7F77DD" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="364" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">P25</text>
+<line x1="339" y1="387" x2="400" y2="387" stroke="#1D9E75" stroke-width="3"/>
+<rect x="400" y="376" width="270" height="22" rx="4" fill="#E1F5EE" stroke="#1D9E75"/><text x="408" y="391" font-family='DejaVu Sans,Arial,sans-serif' font-size="11.5" font-weight="bold" fill="#085041">Receiver CH4  S pin</text>
+<circle cx="330" cy="387" r="9" fill="#1D9E75" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="391" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">P33</text>
+<line x1="339" y1="414" x2="400" y2="414" stroke="#1D9E75" stroke-width="3"/>
+<rect x="400" y="403" width="270" height="22" rx="4" fill="#E1F5EE" stroke="#1D9E75"/><text x="408" y="418" font-family='DejaVu Sans,Arial,sans-serif' font-size="11.5" font-weight="bold" fill="#085041">Receiver CH3  S pin</text>
+<circle cx="330" cy="414" r="9" fill="#1D9E75" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="418" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">P32</text>
+<line x1="339" y1="441" x2="400" y2="441" stroke="#1D9E75" stroke-width="3"/>
+<rect x="400" y="430" width="270" height="22" rx="4" fill="#E1F5EE" stroke="#1D9E75"/><text x="408" y="445" font-family='DejaVu Sans,Arial,sans-serif' font-size="11.5" font-weight="bold" fill="#085041">Receiver CH2  S pin</text>
+<circle cx="330" cy="441" r="9" fill="#1D9E75" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="445" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">P35</text>
+<line x1="339" y1="468" x2="400" y2="468" stroke="#1D9E75" stroke-width="3"/>
+<rect x="400" y="457" width="270" height="22" rx="4" fill="#E1F5EE" stroke="#1D9E75"/><text x="408" y="472" font-family='DejaVu Sans,Arial,sans-serif' font-size="11.5" font-weight="bold" fill="#085041">Receiver CH1  S pin</text>
+<circle cx="330" cy="468" r="9" fill="#1D9E75" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="472" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">P34</text>
+<text x="352" y="499" font-family='DejaVu Sans,Arial,sans-serif' font-size="10.5" fill="#5F5E5A">later</text>
+<circle cx="330" cy="495" r="9" fill="#5DCAA5" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="499" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">SVN</text>
+<text x="352" y="526" font-family='DejaVu Sans,Arial,sans-serif' font-size="10.5" fill="#5F5E5A">later</text>
+<circle cx="330" cy="522" r="9" fill="#5DCAA5" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="526" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">SVP</text>
+<circle cx="330" cy="549" r="9" fill="#888780" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="553" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">EN</text>
+<circle cx="330" cy="576" r="9" fill="#888780" stroke="#FFFFFF" stroke-width="1"/><text x="314" y="580" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="end">3V3</text>
+<text x="20" y="633" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#2C2C2A">Labels = what is printed on the green board. Only the coloured screws on the right strip are used now.</text>
+<text x="20" y="651" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#A32D2D">✗ With this ESP32 the printed GND / 5V screws are not ground / 5 V: use P13 and SD2 (check with the beep test).</text>
+<text x="20" y="669" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#2C2C2A">Green screws marked "later": reverse (P27, P14), battery (SVP, SVN), brake (P23 on the left strip).</text>
+</svg>
