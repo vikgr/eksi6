@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="470" viewBox="0 0 680 470" role="img"><title>Receiver to ESP32</title><style>.t{font:14px 'DejaVu Sans',sans-serif;fill:#2C2C2A}.ts{font:12px 'DejaVu Sans',sans-serif;fill:#5F5E5A}.th{font:bold 14px 'DejaVu Sans',sans-serif;fill:#2C2C2A}.c-coral>rect{fill:#FAECE7;stroke:#993C1D}.c-coral>text.th{fill:#712B13}.c-coral>text.ts{fill:#993C1D}.c-teal>rect{fill:#E1F5EE;stroke:#0F6E56}.c-teal>text.th{fill:#085041}.c-teal>text.ts{fill:#0F6E56}.c-purple>rect{fill:#EEEDFE;stroke:#534AB7}.c-purple>text.th{fill:#3C3489}.c-purple>text.ts{fill:#534AB7}.c-gray>rect{fill:#F1EFE8;stroke:#5F5E5A}.c-gray>text.th{fill:#2C2C2A}.c-gray>text.ts{fill:#444441}</style>
+<rect width="680" height="470" fill="#ffffff"/>
+<text class="th" x="150" y="30" text-anchor="middle">HotRC F-06A receiver</text>
+<text class="ts" x="150" y="48" text-anchor="middle">pins per row: signal · + · −</text>
+<g class="c-teal"><rect x="40" y="64" width="220" height="32" rx="4" stroke-width="0.5"/><text class="th" x="52" y="85">CH1 · wheel</text><text class="ts" x="250" y="85" text-anchor="end">signal</text></g>
+<line x1="260" y1="80" x2="440" y2="80" stroke="#1D9E75" stroke-width="2"/>
+<g class="c-teal"><rect x="440" y="64" width="90" height="32" rx="4" stroke-width="0.5"/><text class="th" x="485" y="85" text-anchor="middle">P34</text></g>
+<g class="c-teal"><rect x="40" y="114" width="220" height="32" rx="4" stroke-width="0.5"/><text class="th" x="52" y="135">CH2 · trigger</text><text class="ts" x="250" y="135" text-anchor="end">signal</text></g>
+<line x1="260" y1="130" x2="440" y2="130" stroke="#1D9E75" stroke-width="2"/>
+<g class="c-teal"><rect x="440" y="114" width="90" height="32" rx="4" stroke-width="0.5"/><text class="th" x="485" y="135" text-anchor="middle">P35</text></g>
+<g class="c-teal"><rect x="40" y="164" width="220" height="32" rx="4" stroke-width="0.5"/><text class="th" x="52" y="185">CH3 · arm</text><text class="ts" x="250" y="185" text-anchor="end">signal</text></g>
+<line x1="260" y1="180" x2="440" y2="180" stroke="#1D9E75" stroke-width="2"/>
+<g class="c-teal"><rect x="440" y="164" width="90" height="32" rx="4" stroke-width="0.5"/><text class="th" x="485" y="185" text-anchor="middle">P32</text></g>
+<g class="c-teal"><rect x="40" y="214" width="220" height="32" rx="4" stroke-width="0.5"/><text class="th" x="52" y="235">CH4 · turtle/rabbit</text><text class="ts" x="250" y="235" text-anchor="end">signal</text></g>
+<line x1="260" y1="230" x2="440" y2="230" stroke="#1D9E75" stroke-width="2"/>
+<g class="c-teal"><rect x="440" y="214" width="90" height="32" rx="4" stroke-width="0.5"/><text class="th" x="485" y="235" text-anchor="middle">P33</text></g>
+<g class="c-coral"><rect x="40" y="284" width="220" height="32" rx="4" stroke-width="0.5"/><text class="th" x="52" y="305">CH1 row, middle pin</text><text class="ts" x="250" y="305" text-anchor="end">+</text></g>
+<line x1="260" y1="300" x2="440" y2="300" stroke="#E24B4A" stroke-width="2"/>
+<g class="c-coral"><rect x="440" y="284" width="90" height="32" rx="4" stroke-width="0.5"/><text class="th" x="485" y="305" text-anchor="middle">5V</text></g>
+<g class="c-gray"><rect x="40" y="334" width="220" height="32" rx="4" stroke-width="0.5"/><text class="th" x="52" y="355">CH1 row, outer pin</text><text class="ts" x="250" y="355" text-anchor="end">−</text></g>
+<line x1="260" y1="350" x2="440" y2="350" stroke="#5F5E5A" stroke-width="2" stroke-dasharray="6 4"/>
+<g class="c-gray"><rect x="440" y="334" width="90" height="32" rx="4" stroke-width="0.5"/><text class="th" x="485" y="355" text-anchor="middle">GND</text></g>
+<text class="ts" x="485" y="400" text-anchor="middle">green board, left strip</text>
+<text class="ts" x="40" y="430">ESP32 on USB: the board 5V terminal gives ~4.7 V, enough for the receiver (4–9 V).</text>
+<text class="ts" x="40" y="450">Receiver blue LED must be OFF (analog servo mode, 50 Hz).</text>
+</svg>
