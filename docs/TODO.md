@@ -26,6 +26,7 @@
 - [ ] Learning procedure on all 6 controllers (wheels turn chassis-forward); fixes controller 3
 - [ ] Label every small wire pair (reverse vs brake are both white/black)
 - [ ] Bench test one controller with a potentiometer; test the three-speed LOW setting
+- [ ] Flash the firmware (PlatformIO: `pio run -e esp32 -t upload`)
 - [ ] Receiver + ESP32 on USB, check the channels
 - [ ] Left side on stands → fix directions → right side
 - [ ] Calibrate `OUT_AT_RABBIT` so full trigger in rabbit = 5 km/h (≈160 rpm on 6.5″)
@@ -45,7 +46,6 @@
 - [ ] Firmware: limit spot turns under heavy load (turn in arcs)
 - [ ] 3D-printed battery bay with swappable Makita / Milwaukee adapter plates
 - [ ] Stage 2 batteries: ideal-diode modules for 2S2P
-- [ ] Compile check of the firmware (arduino-cli in CI / GitHub Actions)
 
 ## ✅ Done
 
@@ -57,3 +57,4 @@
 - [x] Power system: Makita 2S / 2S2P, per-pack low-voltage protection in firmware
 - [x] Controller wiring mapped from the manual; brake line in firmware (D13)
 - [x] Wheel 165 mm, frame 830 mm, as-built layout
+- [x] Firmware compiles (esp32 + s3), PlatformIO project + GitHub Actions build

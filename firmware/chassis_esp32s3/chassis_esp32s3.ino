@@ -91,8 +91,7 @@ volatile uint32_t riseUs[4]  = {0, 0, 0, 0};
 volatile uint32_t widthUs[4] = {1500, 1500, 1000, 1000};
 volatile uint32_t lastMs[4]  = {0, 0, 0, 0};
 
-template <int i>
-void IRAM_ATTR isrCh() {
+static inline void IRAM_ATTR handleCh(int i) {
   uint32_t t = micros();
   if (digitalRead(chPins[i])) {
     riseUs[i] = t;
@@ -101,6 +100,10 @@ void IRAM_ATTR isrCh() {
     if (w > 800 && w < 2200) { widthUs[i] = w; lastMs[i] = millis(); }
   }
 }
+void IRAM_ATTR isrCh0() { handleCh(0); }
+void IRAM_ATTR isrCh1() { handleCh(1); }
+void IRAM_ATTR isrCh2() { handleCh(2); }
+void IRAM_ATTR isrCh3() { handleCh(3); }
 
 float norm(uint32_t w) {               // 1000..2000 us -> -1..+1
   float v = ((int)w - 1500) / 500.0f;
@@ -171,10 +174,10 @@ void setup() {
   writeSide(L); writeSide(R);
   analogSetAttenuation(ADC_11db);
   for (int i = 0; i < 4; i++) pinMode(chPins[i], INPUT);
-  attachInterrupt(digitalPinToInterrupt(PIN_CH1), isrCh<0>, CHANGE);
-  attachInterrupt(digitalPinToInterrupt(PIN_CH2), isrCh<1>, CHANGE);
-  attachInterrupt(digitalPinToInterrupt(PIN_CH3), isrCh<2>, CHANGE);
-  attachInterrupt(digitalPinToInterrupt(PIN_CH4), isrCh<3>, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(PIN_CH1), isrCh0, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(PIN_CH2), isrCh1, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(PIN_CH3), isrCh2, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(PIN_CH4), isrCh3, CHANGE);
   Serial.println("eksi6 chassis ready. Flip ARM switch with throttle centred.");
 }
 
