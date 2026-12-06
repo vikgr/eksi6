@@ -34,24 +34,24 @@
 <text x="440" y="355" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#FFFFFF">电平</text>
 <line x1="130" y1="150" x2="322" y2="150" stroke="#1D9E75" stroke-width="3"/>
 <circle cx="330" cy="150" r="9" fill="#1D9E75" stroke="#FFFFFF" stroke-width="1.5"/>
-<rect x="40" y="134" width="90" height="32" rx="5" fill="#E1F5EE" stroke="#0F6E56"/><text x="85" y="155" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#085041" text-anchor="middle">P35</text>
+<rect x="40" y="134" width="90" height="32" rx="5" fill="#E1F5EE" stroke="#0F6E56"/><text x="85" y="155" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#085041" text-anchor="middle">P25</text>
 <line x1="130" y1="190" x2="322" y2="190" stroke="#1D9E75" stroke-width="3"/>
 <circle cx="330" cy="190" r="9" fill="#1D9E75" stroke="#FFFFFF" stroke-width="1.5"/>
-<rect x="40" y="174" width="90" height="32" rx="5" fill="#E1F5EE" stroke="#0F6E56"/><text x="85" y="195" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#085041" text-anchor="middle">P32</text>
+<rect x="40" y="174" width="90" height="32" rx="5" fill="#E1F5EE" stroke="#0F6E56"/><text x="85" y="195" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#085041" text-anchor="middle">P26</text>
 <line x1="130" y1="230" x2="322" y2="230" stroke="#1D9E75" stroke-width="3"/>
 <circle cx="330" cy="230" r="9" fill="#1D9E75" stroke="#FFFFFF" stroke-width="1.5"/>
-<rect x="40" y="214" width="90" height="32" rx="5" fill="#E1F5EE" stroke="#0F6E56"/><text x="85" y="235" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#085041" text-anchor="middle">P33</text>
+<rect x="40" y="214" width="90" height="32" rx="5" fill="#E1F5EE" stroke="#0F6E56"/><text x="85" y="235" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#085041" text-anchor="middle">P27</text>
 <text x="85" y="128" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#5F5E5A" text-anchor="middle">green board</text>
 <rect x="316" y="97" width="108" height="26" rx="4" fill="#444441" stroke="#EF9F27" stroke-width="2"/>
 <path d="M424 104 L545 104 L545 90 L560 90" fill="none" stroke="#EF9F27" stroke-width="3"/>
 <path d="M424 110 L530 110 L530 140 L560 140" fill="none" stroke="#E24B4A" stroke-width="3"/>
 <path d="M424 116 L510 116 L510 190 L560 190" fill="none" stroke="#712B13" stroke-width="3"/>
-<rect x="560" y="74" width="90" height="32" rx="5" fill="#E1F5EE" stroke="#0F6E56"/><text x="605" y="95" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#085041" text-anchor="middle">P34</text>
-<rect x="560" y="124" width="90" height="32" rx="5" fill="#FCEBEB" stroke="#A32D2D"/><text x="605" y="145" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#791F1F" text-anchor="middle">SD2 ⚠</text>
-<rect x="560" y="174" width="90" height="32" rx="5" fill="#F1EFE8" stroke="#5F5E5A"/><text x="605" y="195" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#2C2C2A" text-anchor="middle">P13 ⚠</text>
+<rect x="560" y="74" width="90" height="32" rx="5" fill="#E1F5EE" stroke="#0F6E56"/><text x="605" y="95" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#085041" text-anchor="middle">P33</text>
+<rect x="560" y="124" width="90" height="32" rx="5" fill="#FCEBEB" stroke="#A32D2D"/><text x="605" y="145" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#791F1F" text-anchor="middle">5V</text>
+<rect x="560" y="174" width="90" height="32" rx="5" fill="#F1EFE8" stroke="#5F5E5A"/><text x="605" y="195" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#2C2C2A" text-anchor="middle">GND</text>
 <text x="605" y="62" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#5F5E5A" text-anchor="middle">green board</text>
 <text x="560" y="228" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#5F5E5A">orange = signal</text><text x="560" y="244" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#5F5E5A">red = +</text><text x="560" y="260" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#5F5E5A">brown = −</text>
-<text x="40" y="415" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#2C2C2A">CH1: plug a 3-wire servo cable on the whole CH1 row (S + −) → P34, SD2 (= VIN) and P13 (= GND).</text>
+<text x="40" y="415" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#2C2C2A">CH1: plug a 3-wire servo cable on the whole CH1 row (S + −) → signal, 5V and GND screws (see wiring sheet).</text>
 <text x="40" y="435" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#2C2C2A">CH2, CH3, CH4: one wire each, only on the S pin (left column).</text>
 <text x="40" y="455" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#2C2C2A">CH5, CH6 and the 电平 row: leave empty. Grey pins = not used.</text>
 </svg>

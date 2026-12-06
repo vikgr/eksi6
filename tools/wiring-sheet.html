@@ -29,50 +29,33 @@ ol li { margin-bottom: 1mm; }
 <body>
 <div class="page">
   <h1>eksi6 · wiring sheet</h1>
-  <h2>1 · Put the ESP32 in the right way</h2>
-  <img class="diagram" src="../docs/diagrams/esp32-insert.svg" style="width:86%">
-  <div class="warn">The green board is labelled for a <b>38-pin</b> ESP32. Ours has <b>30 pins</b>, so 3 labels are wrong (⚠). Use page 2, not every printed label.</div>
-  <h3>Beep test before powering (multimeter continuity)</h3>
-  <table class="check">
-    <tr><td>☐</td><td>ESP32 pin <b>GND</b> ↔ terminal printed <b>P13</b></td></tr>
-    <tr><td>☐</td><td>ESP32 pin <b>VIN</b> ↔ terminal printed <b>SD2</b></td></tr>
-    <tr><td>☐</td><td>ESP32 pin <b>D25</b> ↔ terminal printed <b>P25</b></td></tr>
-    <tr><td>☐</td><td>ESP32 pin <b>EN</b> ↔ terminal printed <b>EN</b></td></tr>
-  </table>
-  <p class="small">If one does not beep: stop and send a photo. Nothing is connected to the terminals printed 3V3, SD3, the lower GND and 5V.</p>
-</div>
-
-<div class="page">
-  <h2>2 · Green board: what goes on which screw</h2>
+  <h2>Green board: what goes on which screw (as built)</h2>
   <img class="diagram" src="../docs/diagrams/green-board-wiring.svg" style="width:92%">
 </div>
 
 <div class="page">
-  <h2>2b · Terminal map (details) (strip with SVP · P34 · P25)</h2>
-  <img class="diagram" src="../docs/diagrams/esp32-terminal-board.svg" style="width:80%">
-</div>
-
-<div class="page">
-  <h2>3 · Throttle wires</h2>
-  <table>
-    <tr><th>Controller wire</th><th>Terminal (printed label)</th></tr>
-    <tr><td><b>Green</b> of controllers 1, 2, 3 joined → <b>1 kΩ</b> →</td><td><b>P25</b></td></tr>
-    <tr><td><b>Green</b> of controllers 4, 5, 6 joined → <b>1 kΩ</b> →</td><td><b>P26</b></td></tr>
-    <tr><td><b>Black</b> of all 6 joined</td><td><b>P13 ⚠</b> (= real GND)</td></tr>
-    <tr><td><b>Red</b> of all 6</td><td><b>NOT connected</b>: insulate each one</td></tr>
+  <h2>Wire list</h2>
+  <table class="check">
+    <tr><th></th><th>Wire</th><th>Screw (printed label)</th></tr>
+    <tr><td>☐</td><td>Receiver <b>+</b> (CH1 row, middle pin)</td><td><b>5V</b> (top right)</td></tr>
+    <tr><td>☐</td><td>Receiver <b>−</b> (CH1 row, outer pin) + <b>all 6 black</b> throttle wires</td><td><b>GND</b> (top right, under 5V)</td></tr>
+    <tr><td>☐</td><td><b>Green</b> of controllers 1-2-3 → <b>1 kΩ</b> →</td><td><b>P14</b></td></tr>
+    <tr><td>☐</td><td><b>Green</b> of controllers 4-5-6 → <b>1 kΩ</b> →</td><td><b>P12</b></td></tr>
+    <tr><td>☐</td><td>Receiver <b>CH1</b> S pin</td><td><b>P33</b></td></tr>
+    <tr><td>☐</td><td>Receiver <b>CH2</b> S pin</td><td><b>P25</b></td></tr>
+    <tr><td>☐</td><td>Receiver <b>CH3</b> S pin</td><td><b>P26</b></td></tr>
+    <tr><td>☐</td><td>Receiver <b>CH4</b> S pin</td><td><b>P27</b></td></tr>
+    <tr><td>☐</td><td><b>Red</b> throttle wires (all 6)</td><td>not connected, insulated</td></tr>
   </table>
-  <div class="warn">Never use the terminal printed <b>GND</b> between P12 and P13: on this ESP32 it is pin D13.</div>
-  <div class="tip"><b>Check first:</b> scooter throttle unplugged, ESP32 not connected, controllers on: measure green → black. ~0 V = OK. ~5 V = stop.</div>
-  <h2>4 · Receiver HotRC F-06A</h2>
-  <img class="diagram" src="../docs/diagrams/receiver-pins.svg" style="width:78%">
-  <table>
-    <tr><th>Receiver pin</th><th>Terminal (printed label)</th></tr>
-    <tr><td>CH1 row: S (signal)</td><td><b>P34</b></td></tr>
-    <tr><td>CH1 row: +</td><td><b>SD2 ⚠</b> (= VIN, 5 V)</td></tr>
-    <tr><td>CH1 row: −</td><td><b>P13 ⚠</b> (= GND)</td></tr>
-    <tr><td>CH2 S · CH3 S · CH4 S</td><td><b>P35 · P32 · P33</b></td></tr>
+  <h3>Beep test before power</h3>
+  <table class="check">
+    <tr><td>☐</td><td>Screw <b>P33</b> ↔ ESP32 pin <b>D34</b></td></tr>
+    <tr><td>☐</td><td>Screw <b>P14</b> ↔ ESP32 pin <b>D25</b></td></tr>
+    <tr><td>☐</td><td>Screw <b>P26</b> ↔ ESP32 pin <b>D32</b> (already OK)</td></tr>
   </table>
-  <p class="small">Receiver blue LED must be off (analog mode). Source: github.com/vikgr/eksi6 · docs/01-first-test-wiring.md</p>
+  <h2>Receiver pins</h2>
+  <img class="diagram" src="../docs/diagrams/receiver-pins.svg" style="width:72%">
+  <p class="small">Source: github.com/vikgr/eksi6 · docs/01-first-test-wiring.md</p>
 </div>
 </body>
 </html>

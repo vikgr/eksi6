@@ -67,45 +67,27 @@ The numbers 1–6 are written on the frame and on the controllers:
 
 On the green expansion board use the corrected terminal map in section 2b (the board labels are for a 38-pin ESP32). Full connector map of the controllers: [07-controller-wiring.md](07-controller-wiring.md). Leave cruise, high brake, anti-theft, instrument and LCD wires open and insulated.
 
-## 2b · On the green terminal board — corrected map
+## 2b · On the green terminal board (as built, verified by beep test)
 
-The expansion board is labelled for a **38-pin** ESP32; ours is a **30-pin** one. Insert it like this, then use the table, **not** every printed label.
-
-![Insert the ESP32](diagrams/esp32-insert.svg)
+The expansion board is labelled for a 38-pin ESP32. Our 30-pin ESP32 sits **USB toward the 5V/CLK end, pushed fully to that end**. The printed **5V** and **GND** at the top are the real power; the printed signal labels do **not** match, so use this map.
 
 ![Green board wiring](diagrams/green-board-wiring.svg)
 
-![Corrected terminal map](diagrams/esp32-terminal-board.svg)
+| Wire | Screw (printed label) | Real ESP32 pin |
+|---|---|---|
+| Receiver + (CH1 row middle) | **5V** | VIN |
+| Receiver − + all 6 black throttle wires | **GND** (top, next to 5V) | GND |
+| Green of controllers 1-2-3 → 1 kΩ | **P14** | D25 |
+| Green of controllers 4-5-6 → 1 kΩ | **P12** | D26 |
+| Receiver CH1 S | **P33** | D34 |
+| Receiver CH2 S | **P25** | D35 |
+| Receiver CH3 S | **P26** | D32 (beep-verified) |
+| Receiver CH4 S | **P27** | D33 |
+| Later: reverse left / right | 2nd **GND** / **P13** (right strip) | D27 / D14 |
+| Later: battery total / middle | **P35** / **P32** | VP / VN |
+| Later: brake | **RX** (left strip) | D23 |
 
-Before powering anything, multimeter in beep mode: **ESP32 pin GND ↔ terminal "P13"**, **D25 ↔ "P25"**, **VIN ↔ "SD2"**, **EN ↔ "EN"**. If any of these does not beep, stop and report.
-
-**Step 1, the throttle:**
-
-| Controller wire | Terminal (printed label) |
-|---|---|
-| Green of controllers 1, 2, 3 (joined) → **1 kΩ** → | **P25** |
-| Green of controllers 4, 5, 6 (joined) → **1 kΩ** → | **P26** |
-| Black of all 6 (joined) | **P13 ⚠** (this terminal is the real GND) |
-| Red of all 6 | not connected, insulate each one |
-
-⚠ Do **not** use the terminal printed "GND" between P12 and P13: with this ESP32 it is D13.
-
-Before connecting: with the ESP32 unplugged and the controllers on, measure green → black on one controller. It should read close to 0 V. If it reads ~5 V, stop.
-
-**Step 2, the receiver (ESP32 on USB):**
-
-![Receiver pins](diagrams/receiver-pins.svg)
-
-| F-06A receiver pin | Terminal (printed label) |
-|---|---|
-| CH1 row, S (signal) | P34 |
-| CH1 row, + | **SD2 ⚠** (= VIN, ~4.7 V from USB) |
-| CH1 row, − | **P13 ⚠** (= GND) |
-| CH2 S | P35 |
-| CH3 S | P32 |
-| CH4 S | P33 |
-
-- The receiver's blue LED must be **off** (analog servo mode, 50 Hz). If it is on, hold BIND for 3 s.
+Red throttle wires: not connected, insulated.
 
 ## 3 · DIR / BRAKE switch — build three times (D27 → left reverse, D14 → right reverse, D23 → brake of all 6)
 
