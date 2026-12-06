@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>eksi6 – ESP32 setup and wiring guide</title>
+<style>
+@page { size: A4; margin: 13mm 14mm 14mm 14mm; }
+body { font-family: 'DejaVu Sans', sans-serif; font-size: 10pt; color: #2C2C2A; line-height: 1.38; }
+h1 { font-size: 22pt; margin: 0 0 2mm; }
+h2 { font-size: 15pt; margin: 0 0 2.5mm; border-bottom: 2px solid #D85A30; padding-bottom: 1.5mm; }
+h3 { font-size: 12pt; margin: 4mm 0 1.5mm; color: #993C1D; }
+.page { page-break-after: always; }
+.page:last-child { page-break-after: auto; }
+.lead { font-size: 11pt; color: #5F5E5A; margin-bottom: 2.5mm; }
+img.diagram { display: block; margin: 1mm auto 3mm; border: 1px solid #D3D1C7; border-radius: 3mm; }
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 3mm; font-size: 10pt; }
+th, td { border: 1px solid #D3D1C7; padding: 1.3mm 2mm; text-align: left; vertical-align: top; }
+th { background: #F1EFE8; }
+.check td:first-child { width: 7mm; text-align: center; font-size: 13pt; }
+.warn { background: #FCEBEB; border-left: 4px solid #A32D2D; padding: 2.5mm 4mm; margin: 2.5mm 0; }
+.tip { background: #E1F5EE; border-left: 4px solid #0F6E56; padding: 2.5mm 4mm; margin: 2.5mm 0; }
+.mono, code { font-family: 'DejaVu Sans Mono', monospace; font-size: 9.5pt; background: #F1EFE8; padding: 0 1mm; border-radius: 1mm; }
+pre { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.8pt; background: #F1EFE8; padding: 2.5mm; border-radius: 2mm; white-space: pre-wrap; margin: 1.5mm 0 3mm; }
+ol li { margin-bottom: 1mm; }
+.small { font-size: 9pt; color: #5F5E5A; }
+.step { display: inline-block; background: #D85A30; color: white; border-radius: 50%; width: 6mm; height: 6mm; text-align: center; line-height: 6mm; font-weight: bold; font-size: 9pt; margin-right: 1.5mm; }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <h1>eksi6 · ESP32 setup</h1>
+  <div class="lead">Flash the firmware (Windows + VS Code + PlatformIO), then wire throttle and receiver to the green terminal board.</div>
+
+  <h2>A · One-time setup</h2>
+  <ol>
+    <li><b>VS Code.</b> If it is not installed: download from <code>code.visualstudio.com</code> and install.</li>
+    <li><b>PlatformIO extension.</b> In VS Code press <code>Ctrl+Shift+X</code>, search <b>PlatformIO IDE</b>, click <b>Install</b>. Wait until the bottom-right corner says PlatformIO is installed (a few minutes), then <b>restart VS Code</b>. An ant-head icon appears in the left bar.</li>
+    <li><b>USB driver check.</b> Plug the ESP32 in with a <b>data</b> USB-C cable. Open <b>Device Manager → Ports (COM &amp; LPT)</b>. You should see <b>USB-SERIAL CH340 (COMx)</b> or <b>Silicon Labs CP210x (COMx)</b>.
+      <ul>
+        <li>Nothing under Ports, or "Unknown device": install the <b>CH340 driver</b> (or the CP210x driver for a CP2102 board), unplug and plug in again.</li>
+        <li>Still nothing: try another cable; many USB-C cables only charge.</li>
+      </ul>
+    </li>
+  </ol>
+
+  <div class="tip"><b>Update PlatformIO once</b> (needs version 6.2 or newer): in a command prompt run<br><code>%USERPROFILE%\.platformio\penv\Scripts\pio.exe upgrade</code><br>then restart VS Code.</div>
+
+  <h2>B · Get the project</h2>
+  <ol start="4">
+    <li>Already done: <code>git clone https://github.com/vikgr/eksi6.git</code> → <code>C:\Users\v\eksi6</code>. Later updates: in that folder run <code>git pull</code>.</li>
+    <li>VS Code: <b>File → Open Folder…</b> → choose <code>C:\Users\v\eksi6\firmware</code> → <b>Select Folder</b> → <b>Yes, I trust the authors</b>.</li>
+    <li>The first time, PlatformIO downloads the ESP32 tools (2–5 min). Watch the bottom status bar; wait until it is quiet.</li>
+  </ol>
+
+  <h2>C · Build and upload</h2>
+  <ol start="7">
+    <li>In the blue bar at the bottom, click the environment name and choose <b>env:esp32</b> (not s3).</li>
+    <li>Click <b>✓ Build</b> (bottom bar). Wait for <b>SUCCESS</b> in the terminal.</li>
+    <li>Click <b>→ Upload</b>. When the terminal shows <code>Connecting....___</code> and hangs: <b>hold the BOOT button</b> on the ESP32 until <code>Writing at 0x…</code> appears, then release.</li>
+    <li>Wait for <code>Hard resetting via RTS pin…</code> and <b>SUCCESS</b>. Done.</li>
+  </ol>
+
+  <h2>D · Serial monitor</h2>
+  <ol start="11">
+    <li>Click the <b>plug icon</b> (Serial Monitor) in the bottom bar. A new line appears 5× per second.</li>
+    <li><b>Close the monitor</b> (trash-can icon on the terminal) before the next upload, or the COM port is busy.</li>
+  </ol>
+  <div class="tip"><b>Without VS Code</b> (Windows command prompt, from <code>C:\Users\v\eksi6\firmware</code>):<br>
+  <code>%USERPROFILE%\.platformio\penv\Scripts\pio.exe run -e esp32 -t upload</code><br>
+  <code>%USERPROFILE%\.platformio\penv\Scripts\pio.exe device monitor -e esp32</code></div>
+</div>
+
+<div class="page">
+  <h2>E · What the monitor shows</h2>
+<pre>eksi6 chassis ready. Flip ARM switch with throttle centred.
+CH1 1500 CH2 1500 CH3 1000 CH4 1000 | sig 1 arm 0 turtle | L +0.00 R +0.00 km/h | bat 0.0 V (0.0 / 0.0) NO-BATT-SENSE BRAKE</pre>
+  <table>
+    <tr><th>Field</th><th>Meaning</th><th>Expected now</th></tr>
+    <tr><td class="mono">CH1</td><td>Steering wheel pulse (µs)</td><td>~1000 ↔ ~2000, 1500 centred</td></tr>
+    <tr><td class="mono">CH2</td><td>Throttle trigger</td><td>~1000 ↔ ~2000, 1500 released</td></tr>
+    <tr><td class="mono">CH3 / CH4</td><td>ARM / turtle-rabbit switches</td><td>Find which DS-600 control changes them</td></tr>
+    <tr><td class="mono">sig</td><td>1 = receiver signal OK</td><td>1 (0 = not wired or not bound)</td></tr>
+    <tr><td class="mono">arm</td><td>1 = driving allowed</td><td>1 after ARM switch, trigger centred</td></tr>
+    <tr><td class="mono">L / R</td><td>Commanded speed per side</td><td>0 until armed</td></tr>
+    <tr><td class="mono">NO-BATT-SENSE</td><td>No battery dividers yet → turtle only</td><td>normal for now</td></tr>
+    <tr><td class="mono">BRAKE</td><td>Brake output active (parked)</td><td>normal; not wired yet</td></tr>
+  </table>
+
+  <h2>F · Troubleshooting</h2>
+  <table>
+    <tr><th>Message / symptom</th><th>Fix</th></tr>
+    <tr><td><code>'pio' is not recognized</code></td><td>Use VS Code buttons, or the full path in section D.</td></tr>
+    <tr><td><code>IncompatiblePlatform … depends on PlatformIO Core &gt;=6.2.0</code></td><td>PlatformIO is too old. Run <code>%USERPROFILE%\.platformio\penv\Scripts\pio.exe upgrade</code> (or in a VS Code PlatformIO terminal: <code>pio upgrade</code>), restart VS Code, build again.</td></tr>
+    <tr><td><code>Could not open port</code> / <code>Access is denied</code></td><td>Close the serial monitor and other serial programs, then upload again.</td></tr>
+    <tr><td><code>Failed to connect</code> / stuck on <code>Connecting…</code></td><td>Hold BOOT during "Connecting"; try another cable or USB port.</td></tr>
+    <tr><td><code>This chip is ESP32, not ESP32-S3</code></td><td>Wrong environment: choose <b>env:esp32</b>.</td></tr>
+    <tr><td>Monitor shows garbage characters</td><td>Baud rate must be 115200 (set in the project already); press EN/reset once.</td></tr>
+    <tr><td><code>sig 0</code> and CH values do not move</td><td>Receiver wiring (page 4), receiver powered (LED on), transmitter on and bound.</td></tr>
+    <tr><td>CH values jump around 1000–2000 wildly</td><td>Receiver blue LED must be <b>off</b> (analog mode). Hold BIND 3 s to switch.</td></tr>
+  </table>
+  <div class="warn">During all tests: <b>wheels off the ground</b>, battery main switch within reach.</div>
+</div>
+
+<div class="page">
+  <h2>G · Green terminal board: left strip (USB at the top)</h2>
+  <img class="diagram" src="../docs/diagrams/esp32-terminal-board.svg" style="width:82%">
+  <h3>Step 1 · Throttle wires (now)</h3>
+  <table>
+    <tr><th>Controller wire</th><th>Board terminal</th></tr>
+    <tr><td><b>Green</b> of controllers 1, 2, 3 joined → <b>1 kΩ</b> →</td><td><b>P25</b></td></tr>
+    <tr><td><b>Green</b> of controllers 4, 5, 6 joined → <b>1 kΩ</b> →</td><td><b>P26</b></td></tr>
+    <tr><td><b>Black</b> of all 6 joined</td><td><b>GND</b> (between P12 and P13)</td></tr>
+    <tr><td><b>Red</b> of all 6</td><td><b>NOT connected</b>: insulate each one</td></tr>
+  </table>
+  <div class="tip"><b>Check first:</b> scooter throttle unplugged, ESP32 not connected, controllers on: measure green → black. ~0 V = OK. ~5 V = stop, ask Claude.</div>
+</div>
+
+<div class="page">
+  <h2>H · Receiver HotRC F-06A → green board</h2>
+  <img class="diagram" src="../docs/diagrams/receiver-to-esp32.svg" style="width:88%">
+  <table>
+    <tr><th>Receiver pin</th><th>Board terminal</th></tr>
+    <tr><td>CH1 signal (wheel)</td><td><b>P34</b></td></tr>
+    <tr><td>CH2 signal (trigger)</td><td><b>P35</b></td></tr>
+    <tr><td>CH3 signal (arm)</td><td><b>P32</b></td></tr>
+    <tr><td>CH4 signal (turtle/rabbit)</td><td><b>P33</b></td></tr>
+    <tr><td>+ (middle pin of any row)</td><td><b>5V</b> (bottom)</td></tr>
+    <tr><td>− (outer pin of any row)</td><td><b>GND</b> (bottom)</td></tr>
+  </table>
+  <ul>
+    <li>Each receiver row: <b>signal · + · −</b>. One + and one − power the whole receiver.</li>
+    <li>ESP32 on USB → board <b>5V</b> gives ~4.7 V: enough (receiver needs 4–9 V). Never use 3V3.</li>
+    <li>Signal check: multimeter DC, CH1 signal to −, transmitter on: ~0.25 V = OK; ~0.37 V = put 1 kΩ in series on each signal wire.</li>
+  </ul>
+  <h3>First RC test</h3>
+  <table class="check">
+    <tr><td>☐</td><td>Monitor open: CH1/CH2 move with wheel and trigger, <code>sig 1</code>.</td></tr>
+    <tr><td>☐</td><td>Note which DS-600 controls change CH3 and CH4.</td></tr>
+    <tr><td>☐</td><td>Wheels in the air, controllers on, trigger centred → flip ARM → <code>arm 1</code>.</td></tr>
+    <tr><td>☐</td><td>Pull gently: wheels start smoothly. Turn the wheel: one side slows. (Reverse comes with the 2N7000/BS107 switches.)</td></tr>
+    <tr><td>☐</td><td>Transmitter off → wheels slow down and stop.</td></tr>
+  </table>
+  <p class="small">Source: github.com/vikgr/eksi6 · docs/01-first-test-wiring.md · docs/08-flash-firmware.md</p>
+</div>
+
+</body>
+</html>
