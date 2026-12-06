@@ -67,7 +67,24 @@ The numbers 1–6 are written on the frame and on the controllers:
 
 All 11 signal pins (VP, VN, D34, D35, D32, D33, D25, D26, D27, D14, D13) are on one header row of the 30-pin board. Full connector map of the controllers: [07-controller-wiring.md](07-controller-wiring.md). Leave cruise, high brake, anti-theft, instrument and LCD wires open and insulated.
 
-## 3 · DIR / BRAKE switch — build three times (D27 → left reverse, D14 → right reverse, D13 → brake of all 6)
+## 2b · On the green terminal board (left strip)
+
+Everything goes on the **left terminal strip** of the expansion board (USB at the top). The right strip is not used.
+
+![ESP32 terminal board](diagrams/esp32-terminal-board.svg)
+
+**Step 1, the throttle (now):**
+
+| Controller wire | Board terminal |
+|---|---|
+| Green of controllers 1, 2, 3 (joined) → **1 kΩ** → | **P25** |
+| Green of controllers 4, 5, 6 (joined) → **1 kΩ** → | **P26** |
+| Black of all 6 (joined) | **GND** (the one between P12 and P13) |
+| Red of all 6 | **not connected**, insulate each one |
+
+Before connecting: with the ESP32 unplugged and the controllers on, measure green → black on one controller. It should read close to 0 V. If it reads ~5 V, stop and tell Claude.
+
+ — build three times (D27 → left reverse, D14 → right reverse, D13 → brake of all 6)
 
 ![DIR switch](diagrams/dir-switch.svg)
 
