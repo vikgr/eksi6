@@ -30,7 +30,7 @@ const int PIN_SPD_R = 15; // PWM right
 const int PIN_DIR_L = 16;
 const int PIN_DIR_R = 17;
 const int PWM_FREQ = 20000, PWM_BITS = 10;
-const int PIN_BRAKE = 8;   // low-level brake of all 6 controllers (HIGH = brake / power cut)
+const int PIN_BRAKE = 8;   // low-level brake of all 6 controllers (HIGH = brake / power cut); terminal "P23"
 const int PIN_VBAT = 1;   // ADC1_CH0, divider from + bus (total voltage)
 const int PIN_VMID = 2;   // ADC1_CH1, divider from the middle of string 1 (lower pack)
 

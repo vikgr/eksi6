@@ -86,7 +86,7 @@ ol li, ul li { margin-bottom: 1.5mm; }
     <tr><td class="mono">D27</td><td>DIR switch → reverse white of L1, L2, L3</td><td>Left direction</td></tr>
     <tr><td class="mono">D26</td><td>1 kΩ → throttle green of R1, R2, R3</td><td>Right speed (DAC)</td></tr>
     <tr><td class="mono">D14</td><td>DIR switch → reverse white of R1, R2, R3</td><td>Right direction</td></tr>
-    <tr><td class="mono">D13</td><td>BRAKE switch → low brake white of all 6</td><td>Power off when parked</td></tr>
+    <tr><td class="mono">D23</td><td>BRAKE switch → low brake white of all 6</td><td>Power off when parked</td></tr>
     <tr><td class="mono">D36 / D39</td><td>Battery dividers (total / middle)</td><td>Low-voltage protection</td></tr>
     <tr><td class="mono">VIN / GND</td><td>Buck 5 V / ground bar</td><td>Power</td></tr>
   </table>
@@ -97,7 +97,7 @@ ol li, ul li { margin-bottom: 1.5mm; }
   <h2>3 · DIR / BRAKE switch (build 3×)</h2>
   <img class="diagram" src="../docs/diagrams/dir-switch.svg">
   <ul>
-    <li>Build one for the <b>left reverse (D27)</b>, one for the <b>right reverse (D14)</b> and one for the <b>brake of all 6 (D13)</b>.</li>
+    <li>Build one for the <b>left reverse (D27)</b>, one for the <b>right reverse (D14)</b> and one for the <b>brake of all 6 (D23)</b>.</li>
     <li>ESP32 pin HIGH → transistor ON → DIR pulled to GND → that side reverses.</li>
     <li>The 100 kΩ keeps the transistor OFF while the ESP32 boots.</li>
     <li>Drain → the controllers' fine <b>white</b> wire (reverse or brake). The matching black wire → GND.</li>

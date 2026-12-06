@@ -47,11 +47,11 @@
 <path d="M424 110 L530 110 L530 140 L560 140" fill="none" stroke="#E24B4A" stroke-width="3"/>
 <path d="M424 116 L510 116 L510 190 L560 190" fill="none" stroke="#712B13" stroke-width="3"/>
 <rect x="560" y="74" width="90" height="32" rx="5" fill="#E1F5EE" stroke="#0F6E56"/><text x="605" y="95" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#085041" text-anchor="middle">P34</text>
-<rect x="560" y="124" width="90" height="32" rx="5" fill="#FCEBEB" stroke="#A32D2D"/><text x="605" y="145" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#791F1F" text-anchor="middle">5V</text>
-<rect x="560" y="174" width="90" height="32" rx="5" fill="#F1EFE8" stroke="#5F5E5A"/><text x="605" y="195" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#2C2C2A" text-anchor="middle">GND</text>
+<rect x="560" y="124" width="90" height="32" rx="5" fill="#FCEBEB" stroke="#A32D2D"/><text x="605" y="145" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#791F1F" text-anchor="middle">SD2 ⚠</text>
+<rect x="560" y="174" width="90" height="32" rx="5" fill="#F1EFE8" stroke="#5F5E5A"/><text x="605" y="195" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#2C2C2A" text-anchor="middle">P13 ⚠</text>
 <text x="605" y="62" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#5F5E5A" text-anchor="middle">green board</text>
 <text x="560" y="228" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#5F5E5A">orange = signal</text><text x="560" y="244" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#5F5E5A">red = +</text><text x="560" y="260" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#5F5E5A">brown = −</text>
-<text x="40" y="415" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#2C2C2A">CH1: plug a 3-wire servo cable on the whole CH1 row (S + −) → P34, 5V and GND.</text>
+<text x="40" y="415" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#2C2C2A">CH1: plug a 3-wire servo cable on the whole CH1 row (S + −) → P34, SD2 (= VIN) and P13 (= GND).</text>
 <text x="40" y="435" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#2C2C2A">CH2, CH3, CH4: one wire each, only on the S pin (left column).</text>
 <text x="40" y="455" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#2C2C2A">CH5, CH6 and the 电平 row: leave empty. Grey pins = not used.</text>
 </svg>

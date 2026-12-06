@@ -1,51 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="620" viewBox="0 0 680 620" role="img"><title>ESP32 terminal board connections</title><style>.t{font:14px 'DejaVu Sans',sans-serif;fill:#2C2C2A}.ts{font:12px 'DejaVu Sans',sans-serif;fill:#5F5E5A}.th{font:bold 14px 'DejaVu Sans',sans-serif;fill:#2C2C2A}.c-coral>rect{fill:#FAECE7;stroke:#993C1D}.c-coral>text.th{fill:#712B13}.c-coral>text.ts{fill:#993C1D}.c-teal>rect{fill:#E1F5EE;stroke:#0F6E56}.c-teal>text.th{fill:#085041}.c-teal>text.ts{fill:#0F6E56}.c-purple>rect{fill:#EEEDFE;stroke:#534AB7}.c-purple>text.th{fill:#3C3489}.c-purple>text.ts{fill:#534AB7}.c-gray>rect{fill:#F1EFE8;stroke:#5F5E5A}.c-gray>text.th{fill:#2C2C2A}.c-gray>text.ts{fill:#444441}</style>
-<rect width="680" height="620" fill="#ffffff"/>
-<g class="c-gray"><rect x="300" y="37" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="50" text-anchor="middle" dominant-baseline="central">3V3</text></g>
-<g class="c-gray"><rect x="300" y="65" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="78" text-anchor="middle" dominant-baseline="central">EN</text></g>
-<g class="c-teal"><rect x="300" y="93" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="106" text-anchor="middle" dominant-baseline="central">SVP</text></g>
-<g class="c-teal"><rect x="300" y="121" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="134" text-anchor="middle" dominant-baseline="central">SVN</text></g>
-<g class="c-teal"><rect x="300" y="149" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="162" text-anchor="middle" dominant-baseline="central">P34</text></g>
-<g class="c-teal"><rect x="300" y="177" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="190" text-anchor="middle" dominant-baseline="central">P35</text></g>
-<g class="c-teal"><rect x="300" y="205" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="218" text-anchor="middle" dominant-baseline="central">P32</text></g>
-<g class="c-teal"><rect x="300" y="233" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="246" text-anchor="middle" dominant-baseline="central">P33</text></g>
-<g class="c-coral"><rect x="300" y="261" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="274" text-anchor="middle" dominant-baseline="central">P25</text></g>
-<g class="c-coral"><rect x="300" y="289" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="302" text-anchor="middle" dominant-baseline="central">P26</text></g>
-<g class="c-teal"><rect x="300" y="317" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="330" text-anchor="middle" dominant-baseline="central">P27</text></g>
-<g class="c-teal"><rect x="300" y="345" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="358" text-anchor="middle" dominant-baseline="central">P14</text></g>
-<g class="c-gray"><rect x="300" y="373" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="386" text-anchor="middle" dominant-baseline="central">P12</text></g>
-<g class="c-coral"><rect x="300" y="401" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="414" text-anchor="middle" dominant-baseline="central">GND</text></g>
-<g class="c-teal"><rect x="300" y="429" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="442" text-anchor="middle" dominant-baseline="central">P13</text></g>
-<g class="c-gray"><rect x="300" y="457" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="470" text-anchor="middle" dominant-baseline="central">SD2</text></g>
-<g class="c-gray"><rect x="300" y="485" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="498" text-anchor="middle" dominant-baseline="central">SD3</text></g>
-<g class="c-teal"><rect x="300" y="513" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="526" text-anchor="middle" dominant-baseline="central">GND</text></g>
-<g class="c-teal"><rect x="300" y="541" width="90" height="26" rx="4" stroke-width="0.5"/><text class="th" x="345" y="554" text-anchor="middle" dominant-baseline="central">5V</text></g>
-<text class="ts" x="402" y="106" dominant-baseline="central">battery total (divider)</text>
-<text class="ts" x="402" y="134" dominant-baseline="central">battery middle (divider)</text>
-<text class="ts" x="402" y="162" dominant-baseline="central">receiver CH1 · wheel</text>
-<text class="ts" x="402" y="190" dominant-baseline="central">receiver CH2 · trigger</text>
-<text class="ts" x="402" y="218" dominant-baseline="central">receiver CH3 · arm</text>
-<text class="ts" x="402" y="246" dominant-baseline="central">receiver CH4 · turtle/rabbit</text>
-<text class="ts" x="402" y="330" dominant-baseline="central">reverse left (2N7000)</text>
-<text class="ts" x="402" y="358" dominant-baseline="central">reverse right (2N7000)</text>
-<text class="ts" x="402" y="442" dominant-baseline="central">brake, all 6 (2N7000)</text>
-<text class="ts" x="402" y="526" dominant-baseline="central">GND from buck</text>
-<text class="ts" x="402" y="554" dominant-baseline="central">5 V from buck</text>
-<text class="ts" x="402" y="274" dominant-baseline="central">speed LEFT  ← now</text>
-<text class="ts" x="402" y="302" dominant-baseline="central">speed RIGHT  ← now</text>
-<text class="ts" x="402" y="414" dominant-baseline="central">signal GND  ← now</text>
-<g class="c-coral"><rect x="30" y="262" width="150" height="24" rx="4" stroke-width="0.5"/><text class="ts" x="105" y="274" text-anchor="middle" dominant-baseline="central">Green · controllers 1 2 3</text></g>
-<g class="c-coral"><rect x="30" y="290" width="150" height="24" rx="4" stroke-width="0.5"/><text class="ts" x="105" y="302" text-anchor="middle" dominant-baseline="central">Green · controllers 4 5 6</text></g>
-<line x1="180" y1="274" x2="205" y2="274" stroke="#D85A30" stroke-width="2"/>
-<g class="c-gray"><rect x="205" y="264" width="56" height="20" rx="3" stroke-width="0.5"/><text class="ts" x="233" y="274" text-anchor="middle" dominant-baseline="central">1 kΩ</text></g>
-<line x1="261" y1="274" x2="300" y2="274" stroke="#D85A30" stroke-width="2"/>
-<line x1="180" y1="302" x2="205" y2="302" stroke="#D85A30" stroke-width="2"/>
-<g class="c-gray"><rect x="205" y="292" width="56" height="20" rx="3" stroke-width="0.5"/><text class="ts" x="233" y="302" text-anchor="middle" dominant-baseline="central">1 kΩ</text></g>
-<line x1="261" y1="302" x2="300" y2="302" stroke="#D85A30" stroke-width="2"/>
-<g class="c-coral"><rect x="30" y="402" width="150" height="24" rx="4" stroke-width="0.5"/><text class="ts" x="105" y="414" text-anchor="middle" dominant-baseline="central">Black · all 6 controllers</text></g>
-<line x1="180" y1="414" x2="300" y2="414" stroke="#5F5E5A" stroke-width="2" stroke-dasharray="6 4"/>
-<g class="c-gray"><rect x="30" y="462" width="230" height="46" rx="4" stroke-width="0.5"/><text class="th" x="145" y="476" text-anchor="middle" dominant-baseline="central">Red · all 6: NOT connected</text><text class="ts" x="145" y="496" text-anchor="middle" dominant-baseline="central">insulate each one separately</text></g>
-<g class="c-coral"><rect x="30" y="590" width="20" height="14" rx="3" stroke-width="0.5"/></g><text class="ts" x="58" y="597" dominant-baseline="central">connect now (throttle)</text>
-<g class="c-teal"><rect x="220" y="590" width="20" height="14" rx="3" stroke-width="0.5"/></g><text class="ts" x="248" y="597" dominant-baseline="central">later</text>
-<g class="c-gray"><rect x="320" y="590" width="20" height="14" rx="3" stroke-width="0.5"/></g><text class="ts" x="348" y="597" dominant-baseline="central">not used</text>
-<text class="ts" x="345" y="24" text-anchor="middle">Left terminal strip (USB at the top)</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="700" viewBox="0 0 680 700"><rect width="680" height="700" fill="#ffffff"/>
+<text x="30" y="28" font-family='DejaVu Sans,Arial,sans-serif' font-size="15" font-weight="bold" fill="#2C2C2A">Strip with SVP · P34 · P25 (ESP32 turned: antenna at the 3V3 end)</text>
+<text x="40" y="56" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" font-weight="bold" fill="#5F5E5A">Printed on board</text><text x="190" y="56" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" font-weight="bold" fill="#5F5E5A">Really connected to</text><text x="360" y="56" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" font-weight="bold" fill="#5F5E5A">Use</text>
+<rect x="30" y="66" width="620" height="26" rx="4" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.8"/>
+<text x="40" y="84" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#5F5E5A">3V3</text><text x="190" y="84" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#5F5E5A">— (empty hole)</text><text x="360" y="84" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#5F5E5A"></text>
+<rect x="30" y="95" width="620" height="26" rx="4" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.8"/>
+<text x="40" y="113" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#5F5E5A">EN</text><text x="190" y="113" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#5F5E5A">EN</text><text x="360" y="113" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#5F5E5A"></text>
+<rect x="30" y="124" width="620" height="26" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="40" y="142" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#085041">SVP</text><text x="190" y="142" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#085041">VP · GPIO36</text><text x="360" y="142" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#085041">battery total (later)</text>
+<rect x="30" y="153" width="620" height="26" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="40" y="171" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#085041">SVN</text><text x="190" y="171" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#085041">VN · GPIO39</text><text x="360" y="171" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#085041">battery middle (later)</text>
+<rect x="30" y="182" width="620" height="26" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="40" y="200" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#085041">P34</text><text x="190" y="200" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#085041">D34</text><text x="360" y="200" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#085041">receiver CH1  ← now</text>
+<rect x="30" y="211" width="620" height="26" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="40" y="229" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#085041">P35</text><text x="190" y="229" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#085041">D35</text><text x="360" y="229" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#085041">receiver CH2  ← now</text>
+<rect x="30" y="240" width="620" height="26" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="40" y="258" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#085041">P32</text><text x="190" y="258" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#085041">D32</text><text x="360" y="258" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#085041">receiver CH3  ← now</text>
+<rect x="30" y="269" width="620" height="26" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="40" y="287" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#085041">P33</text><text x="190" y="287" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#085041">D33</text><text x="360" y="287" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#085041">receiver CH4  ← now</text>
+<rect x="30" y="298" width="620" height="26" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="40" y="316" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#085041">P25</text><text x="190" y="316" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#085041">D25</text><text x="360" y="316" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#085041">throttle LEFT green, via 1 kΩ  ← now</text>
+<rect x="30" y="327" width="620" height="26" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="40" y="345" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#085041">P26</text><text x="190" y="345" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#085041">D26</text><text x="360" y="345" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#085041">throttle RIGHT green, via 1 kΩ  ← now</text>
+<rect x="30" y="356" width="620" height="26" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="40" y="374" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#085041">P27</text><text x="190" y="374" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#085041">D27</text><text x="360" y="374" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#085041">reverse left (later)</text>
+<rect x="30" y="385" width="620" height="26" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="40" y="403" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#085041">P14</text><text x="190" y="403" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#085041">D14</text><text x="360" y="403" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#085041">reverse right (later)</text>
+<rect x="30" y="414" width="620" height="26" rx="4" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.8"/>
+<text x="40" y="432" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#5F5E5A">P12</text><text x="190" y="432" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#5F5E5A">D12</text><text x="360" y="432" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#5F5E5A">not used</text>
+<rect x="30" y="443" width="620" height="26" rx="4" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.8"/>
+<text x="40" y="461" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#791F1F">GND  ⚠</text><text x="190" y="461" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#791F1F">D13 (not ground!)</text><text x="360" y="461" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#791F1F">do NOT use</text>
+<rect x="30" y="472" width="620" height="26" rx="4" fill="#FAECE7" stroke="#993C1D" stroke-width="0.8"/>
+<text x="40" y="490" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#712B13">P13  ⚠</text><text x="190" y="490" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#712B13">GND</text><text x="360" y="490" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#712B13">GROUND: all throttle black + receiver −  ← now</text>
+<rect x="30" y="501" width="620" height="26" rx="4" fill="#FAECE7" stroke="#993C1D" stroke-width="0.8"/>
+<text x="40" y="519" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#712B13">SD2  ⚠</text><text x="190" y="519" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#712B13">VIN (5 V)</text><text x="360" y="519" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#712B13">receiver +  ← now (buck 5 V later)</text>
+<rect x="30" y="530" width="620" height="26" rx="4" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.8"/>
+<text x="40" y="548" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#5F5E5A">SD3</text><text x="190" y="548" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#5F5E5A">— (empty)</text><text x="360" y="548" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#5F5E5A">not used</text>
+<rect x="30" y="559" width="620" height="26" rx="4" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.8"/>
+<text x="40" y="577" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#5F5E5A">GND</text><text x="190" y="577" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#5F5E5A">— (empty)</text><text x="360" y="577" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#5F5E5A">not used</text>
+<rect x="30" y="588" width="620" height="26" rx="4" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.8"/>
+<text x="40" y="606" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#5F5E5A">5V</text><text x="190" y="606" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#5F5E5A">— (empty)</text><text x="360" y="606" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#5F5E5A">not used</text>
+<text x="30" y="641" font-family='DejaVu Sans,Arial,sans-serif' font-size="15" font-weight="bold" fill="#2C2C2A">Other strip (GND · P23 · P22 …)</text>
+<rect x="30" y="651" width="620" height="26" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/><text x="40" y="669" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" font-weight="bold" fill="#085041">P23</text><text x="190" y="669" font-family='DejaVu Sans,Arial,sans-serif' font-size="13" fill="#085041">D23</text><text x="360" y="669" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#085041">brake, all 6 (later)</text>
+<text x="30" y="691" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#2C2C2A">⚠ = label is wrong for this 30-pin ESP32. Verify with the multimeter beep test before powering.</text>
 </svg>

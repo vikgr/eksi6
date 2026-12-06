@@ -55,6 +55,6 @@
 - [x] GitHub repo set up
 - [x] Concept image, deck 400 × 800 mm, top layout and skid-steer geometry
 - [x] Power system: Makita 2S / 2S2P, per-pack low-voltage protection in firmware
-- [x] Controller wiring mapped from the manual; brake line in firmware (D13)
+- [x] Controller wiring mapped from the manual; brake line in firmware (D23)
 - [x] Wheel 165 mm, frame 830 mm, as-built layout
 - [x] Firmware compiles (esp32 + s3), PlatformIO project + GitHub Actions build

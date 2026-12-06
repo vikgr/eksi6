@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="330" viewBox="0 0 680 330"><rect width="680" height="330" fill="#ffffff"/>
+<text x="150" y="24" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#A32D2D" text-anchor="middle">Now (wrong)</text>
+<rect x="40" y="36" width="220" height="250" rx="6" fill="#2C2C2A"/>
+<rect x="48" y="46" width="26" height="230" rx="3" fill="#5DCAA5"/><rect x="226" y="46" width="26" height="230" rx="3" fill="#5DCAA5"/>
+<text x="61" y="62" font-family='DejaVu Sans,Arial,sans-serif' font-size="10" fill="#04342C" text-anchor="middle">CLK</text><text x="61" y="272" font-family='DejaVu Sans,Arial,sans-serif' font-size="10" fill="#04342C" text-anchor="middle">GND</text>
+<text x="239" y="62" font-family='DejaVu Sans,Arial,sans-serif' font-size="10" fill="#04342C" text-anchor="middle">5V</text><text x="239" y="272" font-family='DejaVu Sans,Arial,sans-serif' font-size="10" fill="#04342C" text-anchor="middle">3V3</text>
+<rect x="100" y="70" width="100" height="190" rx="4" fill="#185FA5"/>
+<rect x="135" y="252" width="30" height="16" rx="3" fill="#B4B2A9"/><text x="150" y="240" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="middle">USB</text>
+<rect x="115" y="78" width="70" height="28" rx="2" fill="#B4B2A9"/><text x="150" y="97" font-family='DejaVu Sans,Arial,sans-serif' font-size="10" fill="#2C2C2A" text-anchor="middle">antenna</text>
+<text x="510" y="24" font-family='DejaVu Sans,Arial,sans-serif' font-size="14" font-weight="bold" fill="#0F6E56" text-anchor="middle">Correct</text>
+<rect x="400" y="36" width="220" height="250" rx="6" fill="#2C2C2A"/>
+<rect x="408" y="46" width="26" height="230" rx="3" fill="#5DCAA5"/><rect x="586" y="46" width="26" height="230" rx="3" fill="#5DCAA5"/>
+<text x="421" y="62" font-family='DejaVu Sans,Arial,sans-serif' font-size="10" fill="#04342C" text-anchor="middle">CLK</text><text x="421" y="272" font-family='DejaVu Sans,Arial,sans-serif' font-size="10" fill="#04342C" text-anchor="middle">GND</text>
+<text x="599" y="62" font-family='DejaVu Sans,Arial,sans-serif' font-size="10" fill="#04342C" text-anchor="middle">5V</text><text x="599" y="272" font-family='DejaVu Sans,Arial,sans-serif' font-size="10" fill="#04342C" text-anchor="middle">3V3</text>
+<rect x="460" y="70" width="100" height="190" rx="4" fill="#185FA5"/>
+<rect x="495" y="62" width="30" height="16" rx="3" fill="#B4B2A9"/><text x="510" y="100" font-family='DejaVu Sans,Arial,sans-serif' font-size="11" fill="#FFFFFF" text-anchor="middle">USB</text>
+<rect x="475" y="225" width="70" height="28" rx="2" fill="#B4B2A9"/><text x="510" y="244" font-family='DejaVu Sans,Arial,sans-serif' font-size="10" fill="#2C2C2A" text-anchor="middle">antenna</text>
+<text x="340" y="165" font-family='DejaVu Sans,Arial,sans-serif' font-size="26" fill="#D85A30" text-anchor="middle">↻ 180°</text>
+<text x="40" y="310" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#2C2C2A">USB toward the 5V / CLK end, antenna toward the 3V3 end. EN pin in the hole next to the EN terminal</text>
+<text x="40" y="326" font-family='DejaVu Sans,Arial,sans-serif' font-size="12" fill="#2C2C2A">(1 empty hole at the 3V3 end, 3 empty holes at the 5V end).</text>
+</svg>

@@ -103,46 +103,45 @@ CH1 1500 CH2 1500 CH3 1000 CH4 1000 | sig 1 arm 0 turtle | L +0.00 R +0.00 km/h 
 </div>
 
 <div class="page">
-  <h2>G · Green terminal board: left strip (USB at the top)</h2>
-  <img class="diagram" src="../docs/diagrams/esp32-terminal-board.svg" style="width:82%">
-  <h3>Step 1 · Throttle wires (now)</h3>
-  <table>
-    <tr><th>Controller wire</th><th>Board terminal</th></tr>
-    <tr><td><b>Green</b> of controllers 1, 2, 3 joined → <b>1 kΩ</b> →</td><td><b>P25</b></td></tr>
-    <tr><td><b>Green</b> of controllers 4, 5, 6 joined → <b>1 kΩ</b> →</td><td><b>P26</b></td></tr>
-    <tr><td><b>Black</b> of all 6 joined</td><td><b>GND</b> (between P12 and P13)</td></tr>
-    <tr><td><b>Red</b> of all 6</td><td><b>NOT connected</b>: insulate each one</td></tr>
+  <h2>G · Put the ESP32 in the right way</h2>
+  <img class="diagram" src="../docs/diagrams/esp32-insert.svg" style="width:86%">
+  <div class="warn">The green board is labelled for a <b>38-pin</b> ESP32. Ours has <b>30 pins</b>, so 3 labels are wrong (⚠). Use page 2, not every printed label.</div>
+  <h3>Beep test before powering (multimeter continuity)</h3>
+  <table class="check">
+    <tr><td>☐</td><td>ESP32 pin <b>GND</b> ↔ terminal printed <b>P13</b></td></tr>
+    <tr><td>☐</td><td>ESP32 pin <b>VIN</b> ↔ terminal printed <b>SD2</b></td></tr>
+    <tr><td>☐</td><td>ESP32 pin <b>D25</b> ↔ terminal printed <b>P25</b></td></tr>
+    <tr><td>☐</td><td>ESP32 pin <b>EN</b> ↔ terminal printed <b>EN</b></td></tr>
   </table>
-  <div class="tip"><b>Check first:</b> scooter throttle unplugged, ESP32 not connected, controllers on: measure green → black. ~0 V = OK. ~5 V = stop, ask Claude.</div>
+  <p class="small">If one does not beep: stop and send a photo. Nothing is connected to the terminals printed 3V3, SD3, the lower GND and 5V.</p>
 </div>
 
 <div class="page">
-  <h2>H · Receiver HotRC F-06A → green board</h2>
-  <img class="diagram" src="../docs/diagrams/receiver-pins.svg" style="width:88%">
-  <table>
-    <tr><th>Receiver pin</th><th>Board terminal</th></tr>
-    <tr><td>CH1 signal (wheel)</td><td><b>P34</b></td></tr>
-    <tr><td>CH2 signal (trigger)</td><td><b>P35</b></td></tr>
-    <tr><td>CH3 signal (arm)</td><td><b>P32</b></td></tr>
-    <tr><td>CH4 signal (turtle/rabbit)</td><td><b>P33</b></td></tr>
-    <tr><td>+ (middle pin of any row)</td><td><b>5V</b> (bottom)</td></tr>
-    <tr><td>− (outer pin of any row)</td><td><b>GND</b> (bottom)</td></tr>
-  </table>
-  <ul>
-    <li>Each receiver row: <b>signal · + · −</b>. One + and one − power the whole receiver.</li>
-    <li>ESP32 on USB → board <b>5V</b> gives ~4.7 V: enough (receiver needs 4–9 V). Never use 3V3.</li>
-    <li>Signal check: multimeter DC, CH1 signal to −, transmitter on: ~0.25 V = OK; ~0.37 V = put 1 kΩ in series on each signal wire.</li>
-  </ul>
-  <h3>First RC test</h3>
-  <table class="check">
-    <tr><td>☐</td><td>Monitor open: CH1/CH2 move with wheel and trigger, <code>sig 1</code>.</td></tr>
-    <tr><td>☐</td><td>Note which DS-600 controls change CH3 and CH4.</td></tr>
-    <tr><td>☐</td><td>Wheels in the air, controllers on, trigger centred → flip ARM → <code>arm 1</code>.</td></tr>
-    <tr><td>☐</td><td>Pull gently: wheels start smoothly. Turn the wheel: one side slows. (Reverse comes with the 2N7000/BS107 switches.)</td></tr>
-    <tr><td>☐</td><td>Transmitter off → wheels slow down and stop.</td></tr>
-  </table>
-  <p class="small">Source: github.com/vikgr/eksi6 · docs/01-first-test-wiring.md · docs/08-flash-firmware.md</p>
+  <h2>H · Terminal map (strip with SVP · P34 · P25)</h2>
+  <img class="diagram" src="../docs/diagrams/esp32-terminal-board.svg" style="width:80%">
 </div>
 
+<div class="page">
+  <h2>I · Throttle wires</h2>
+  <table>
+    <tr><th>Controller wire</th><th>Terminal (printed label)</th></tr>
+    <tr><td><b>Green</b> of controllers 1, 2, 3 joined → <b>1 kΩ</b> →</td><td><b>P25</b></td></tr>
+    <tr><td><b>Green</b> of controllers 4, 5, 6 joined → <b>1 kΩ</b> →</td><td><b>P26</b></td></tr>
+    <tr><td><b>Black</b> of all 6 joined</td><td><b>P13 ⚠</b> (= real GND)</td></tr>
+    <tr><td><b>Red</b> of all 6</td><td><b>NOT connected</b>: insulate each one</td></tr>
+  </table>
+  <div class="warn">Never use the terminal printed <b>GND</b> between P12 and P13: on this ESP32 it is pin D13.</div>
+  <div class="tip"><b>Check first:</b> scooter throttle unplugged, ESP32 not connected, controllers on: measure green → black. ~0 V = OK. ~5 V = stop.</div>
+  <h2>J · Receiver HotRC F-06A</h2>
+  <img class="diagram" src="../docs/diagrams/receiver-pins.svg" style="width:78%">
+  <table>
+    <tr><th>Receiver pin</th><th>Terminal (printed label)</th></tr>
+    <tr><td>CH1 row: S (signal)</td><td><b>P34</b></td></tr>
+    <tr><td>CH1 row: +</td><td><b>SD2 ⚠</b> (= VIN, 5 V)</td></tr>
+    <tr><td>CH1 row: −</td><td><b>P13 ⚠</b> (= GND)</td></tr>
+    <tr><td>CH2 S · CH3 S · CH4 S</td><td><b>P35 · P32 · P33</b></td></tr>
+  </table>
+  <p class="small">Receiver blue LED must be off (analog mode). Source: github.com/vikgr/eksi6 · docs/01-first-test-wiring.md</p>
+</div>
 </body>
 </html>

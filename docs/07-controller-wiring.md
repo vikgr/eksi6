@@ -37,7 +37,7 @@ The controllers are typical e-bike brushless (BLDC) controllers with a learning 
 | 3 | Learning wire | 2 × fine white | short once per motor during setup, then unplug (see below) |
 | 4 | Hall connector | red, black, yellow, green, blue | → motor hall plug (already done) |
 | 5 | **Throttle ("handle")** | fine red / green / black | **green ← ESP32 speed** (D25 left, D26 right, via 1 kΩ) · **black → common GND** · **red (5 V out): not connected** |
-| 6 | **Low-level brake** | fine white / black | **white ← BRAKE 2N7000 (D13)** · black → GND. Shorting cuts motor power. |
+| 6 | **Low-level brake** | fine white / black | **white ← BRAKE 2N7000 (D23)** · black → GND. Shorting cuts motor power. |
 | 6 | High-level brake | fine yellow | leave open, insulate |
 | 7 | Instrument | fine green (single) | **measure**: possible speed signal for closed-loop control |
 | 8 | Cruise control | fine orange / black | **leave open, insulate!** Cruise would hold speed by itself. |
@@ -55,11 +55,11 @@ The controllers are typical e-bike brushless (BLDC) controllers with a learning 
  ESP32 D25 ─[1 kΩ]──┼─► throttle GREEN                      │
  GND ───────────────┼─► throttle BLACK      throttle RED: NC │
  DIR switch (D27) ──┼─► reverse WHITE   (reverse BLACK → GND)│
- BRAKE switch (D13)─┼─► brake WHITE     (brake BLACK  → GND) │
+ BRAKE switch (D23)─┼─► brake WHITE     (brake BLACK  → GND) │
  switched +  ─[2 A]─┼─► switch lock FINE RED                 │
                     └────────────────────────────────────────┘
           L2 and L3: the same wires joined to the same signals.
-          Right side: D26 (speed) and D14 (reverse); BRAKE D13 is shared by all 6.
+          Right side: D26 (speed) and D14 (reverse); BRAKE D23 is shared by all 6.
 ```
 
 ## Learning procedure: also fixes the wheel directions

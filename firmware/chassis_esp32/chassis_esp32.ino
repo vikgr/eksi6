@@ -4,7 +4,7 @@
 // Skid steer: CH1 = steering wheel, CH2 = throttle trigger, CH3 = ARM switch/button, CH4 = turtle/rabbit.
 // Speed out: ESP32 DAC (GPIO25 left, GPIO26 right) -> controller speed/VR/throttle input (0..3.3 V).
 // DIR out:   GPIO27 left, GPIO14 right -> 2N7000 -> pulls the controllers' reverse wire (fine white) to GND.
-// BRAKE out: GPIO13 -> 2N7000 -> pulls the low-level brake wire (fine white) of all 6 to GND = motor power off.
+// BRAKE out: GPIO23 -> 2N7000 -> pulls the low-level brake wire (fine white) of all 6 to GND = motor power off.
 //
 // Motion profile: S-curve (jerk-limited) acceleration and deceleration, the same in turtle and rabbit,
 // so heavy loads start and stop smoothly. Speeds are in km/h; the throttle mapping is calibrated on stands.
@@ -25,7 +25,7 @@ const int PIN_SPD_L = 25; // DAC1
 const int PIN_SPD_R = 26; // DAC2
 const int PIN_DIR_L = 27;
 const int PIN_DIR_R = 14;
-const int PIN_BRAKE = 13;  // low-level brake of all 6 controllers (HIGH = brake / power cut)
+const int PIN_BRAKE = 23;  // low-level brake of all 6 controllers (HIGH = brake / power cut); terminal "P23"
 const int PIN_VBAT = 36;  // VP, divider from + bus (total voltage)
 const int PIN_VMID = 39;  // VN, divider from the middle of string 1 (lower pack)
 
