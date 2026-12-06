@@ -63,7 +63,7 @@ const float DIV_RATIO     = (100.0f + 6.8f) / 6.8f; // 100k top, 6.8k bottom -> 
 const float PACK_WARN_V   = 16.0f;  // 3.2 V/cell: rabbit disabled, turtle only
 const float PACK_CUT_V    = 15.0f;  // 3.0 V/cell: smooth stop, driving locked
 const float PACK_RESUME_V = 15.8f;  // unlock only after recovery / pack swap
-const float SENSE_MIN_V   = 5.0f;   // below this a divider is missing -> turtle only, warning
+const float SENSE_MIN_V   = 20.0f;  // below this the dividers are missing (floating pins read noise) -> turtle only, warning
 float vTotal = 0, vMid = 0, vPack1 = 0, vPack2 = 0;
 bool battLow = true, battCut = false, battSense = false, midSense = false;
 
@@ -105,8 +105,13 @@ void IRAM_ATTR isrCh1() { handleCh(1); }
 void IRAM_ATTR isrCh2() { handleCh(2); }
 void IRAM_ATTR isrCh3() { handleCh(3); }
 
-float norm(uint32_t w) {               // 1000..2000 us -> -1..+1
-  float v = ((int)w - 1500) / 500.0f;
+// Stick centres are learned at start-up (transmitter on, wheel and trigger at rest),
+// because the DS-600 does not rest at exactly 1500 us (measured: CH1 ~1531, CH2 ~1550).
+float centre1 = 1500, centre2 = 1500;
+bool centresLearned = false;
+
+float norm(uint32_t w, float centre) {  // pulse -> -1..+1 around the learned centre
+  float v = ((int)w - centre) / 500.0f;
   if (v > 1) v = 1; if (v < -1) v = -1;
   if (fabsf(v) < DEADBAND) return 0;
   return v;
@@ -193,14 +198,25 @@ void loop() {
   interrupts();
 
   bool signalOk = (now - l1 < SIGNAL_TIMEOUT_MS) && (now - l2 < SIGNAL_TIMEOUT_MS);
-  float steer = norm(w1), thr = norm(w2);
+  if (!centresLearned && signalOk) {      // learn centres over the first 0.5 s with signal
+    static uint32_t sum1 = 0, sum2 = 0; static int n = 0;
+    sum1 += w1; sum2 += w2;
+    if (++n >= 50) {
+      float c1 = sum1 / (float)n, c2 = sum2 / (float)n;
+      if (c1 > 1400 && c1 < 1600) centre1 = c1;
+      if (c2 > 1400 && c2 < 1600) centre2 = c2;
+      centresLearned = true;
+      Serial.printf("Centres learned: CH1 %.0f  CH2 %.0f\n", centre1, centre2);
+    }
+  }
+  float steer = norm(w1, centre1), thr = norm(w2, centre2);
   bool armSw  = (w3 > 1700) && (now - l3 < SIGNAL_TIMEOUT_MS);
-  bool rabbit = (w4 > 1700) && (now - l4 < SIGNAL_TIMEOUT_MS);
+  bool rabbit = (w4 < 1300) && (now - l4 < SIGNAL_TIMEOUT_MS);   // DS-600: switch position ~1000 = rabbit, ~2000 = turtle
   readBattery();
   float modeKmh = (rabbit && !battLow) ? KMH_RABBIT : KMH_TURTLE;   // low battery: turtle only
 
   if (!armSw || !signalOk || battCut) armed = false;
-  else if (!armed && thr == 0 && L.kmh == 0 && R.kmh == 0) armed = true;   // arm only standing still, trigger centred
+  else if (!armed && centresLearned && thr == 0 && L.kmh == 0 && R.kmh == 0) armed = true;   // arm only standing still, trigger released
 
   if (!armed) {
     // failsafe / disarmed: firm but smooth stop, never an instant cut
