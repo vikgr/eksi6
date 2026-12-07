@@ -45,7 +45,7 @@ const int PIN_BRAKE = 23;   // brake line (only once the transistor is built)
 //  true  = DIODE hack: white wires -> diode (stripe/cathode towards the ESP screw) -> ESP pin.
 //          ESP pin LOW = reverse, ESP pin floating = forward. No transistor needed.
 //  false = 2N7000/BS107 switch as in the wiring sheet: ESP pin HIGH = reverse.
-const bool REVERSE_WITH_DIODE = true;
+const bool REVERSE_WITH_DIODE = false;   // Vik uses BS107 transistors (2026-12-07)
 
 const float V_MAX            = 3.20f;  // DAC limit
 const uint32_t HEARTBEAT_TIMEOUT_MS = 500;
