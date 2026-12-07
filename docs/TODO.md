@@ -36,6 +36,10 @@
 - [ ] First drive on the ground: empty → 50 kg → 150 kg → 250 kg; measure coasting distance, motor temperature, battery use
 - [ ] Lower the middle axle 5–8 mm (easier turning under load)
 
+- [x] Reverse found: pad F3 → GND (7 Dec), verified on 2nd controller
+- [ ] Solder F3 wire on all 6 controllers → BS107 L (1-2-3) / R (4-5-6)
+- [ ] Redo learning on controller 1
+
 ## 💻 Claude to do (after inputs above)
 
 - [ ] Closed-loop input: pick the speed signal (instrument wire or hall tap) after test #4

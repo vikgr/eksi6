@@ -43,7 +43,7 @@ The controllers are typical e-bike brushless (BLDC) controllers with a learning 
 | 8 | Cruise control | fine orange / black | **leave open, insulate!** Cruise would hold speed by itself. |
 | 9 | Three-speed | fine blue / brown / black | brown + black shorted = **low** (test, see below) |
 | 10 | Anti-theft | red/black + red/yellow/blue | leave open, insulate |
-| 11 | **Reverse** | fine white / black | **white ← DIR 2N7000** (D27 left, D14 right) · black → GND |
+| 11 | ~~Reverse~~ | not present on our controllers | **Reverse = pad F3 inside the controller** (see below) |
 | 12 | LCD instrument | fine purple | leave open, insulate |
 
 ⚠️ Reverse and low-level brake both use a **white + black** pair. Tell them apart by the connector shape and label each wire **before** cutting anything.
@@ -101,3 +101,23 @@ Two candidates, to measure with a multimeter (frequency/Hz mode) or a logic anal
 - **Throttle range.** The manual doesn't say; typical is ~0.8 V start to ~4.2 V full. Our ESP32 gives up to 3.2 V, which is plenty for 5 km/h.
 - **Brake behaviour.** "Braking power failure" means the brake input cuts motor power (it may not actively brake). The firmware holds it on whenever the platform is disarmed and standing still.
 - **Current and undervoltage cutoff.** Not on the box or the housing label. Measure the current with an inline wattmeter; find the cutoff by watching the battery voltage when the controllers stop on an almost empty pack.
+
+
+## Reverse = pad F3 (found 7 Dec 2026)
+
+Our controllers have **no reverse plug** (manual No. 11 is missing), but the board has an unwired input:
+
+| Pad row inside the controller | Function |
+|---|---|
+| XX | learning (white plug) — never touch while testing |
+| F1 / F2 | three-speed blue / brown |
+| **F3** | **reverse: connect to GND = reverse** (reads 5 V when open) |
+| F4 / F5 / F6 | not used (0 V) |
+| DC | not reverse on this board (open) |
+
+Verified on a second controller: forward/reverse switch reliably. **Only switch F3 with the wheel stopped** (firmware waits).
+
+Wiring: solder a wire to F3 on every controller → F3 of 1+2+3 joined → D of BS107 left (gate from screw "GND" #2 = pin 27 via 100 Ω);
+F3 of 4+5+6 joined → D of BS107 right (gate from screw P13 = pin 14). S → GND, 100 kΩ G–S. Web firmware build ≥ 9 (transistor mode).
+
+Controller 1 lost its learning during the tests (drives once, then locks until power-cycle): redo the learning procedure before reuse.
