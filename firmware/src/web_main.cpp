@@ -9,4 +9,5 @@
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <HTTPUpdate.h>
+#include <WiFiUdp.h>
 #include "../web_test/web_test.ino"

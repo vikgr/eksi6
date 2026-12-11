@@ -25,6 +25,8 @@
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <HTTPUpdate.h>
+#include <WiFiUdp.h>
+#include <esp_task_wdt.h>
 
 // Build number, set by GitHub Actions (PLATFORMIO_BUILD_FLAGS=-DFW_BUILD=<run number>). 0 = built on a laptop.
 #ifndef FW_BUILD
@@ -53,6 +55,25 @@ const uint32_t REVERSE_PAUSE_MS     = 400;  // standstill before flipping direct
 const float CAL_V0 = 0.90f, CAL_RATE = 0.10f;  // "find start" sweep: from 0.9 V, +0.1 V per second
 
 Preferences prefs;
+WiFiUDP udp;
+const uint16_t TELEMETRY_PORT = 4210;      // laptop: python3 tools/telemetry.py
+const uint32_t WDT_TIMEOUT_MS = 8000;      // loop stuck longer than this -> automatic restart
+String wifiSsid, wifiPass;
+uint32_t bootCount = 0;
+
+// small event log (last 24 events), also sent as telemetry
+struct Ev { uint32_t t; char msg[48]; };
+Ev evLog[24]; int evHead = 0, evCount = 0;
+void sendEventUdp(const char *msg);
+void logEvent(const char *fmt, ...) {
+  char m[48]; va_list a; va_start(a, fmt); vsnprintf(m, sizeof m, fmt, a); va_end(a);
+  evLog[evHead].t = millis() / 1000; strncpy(evLog[evHead].msg, m, sizeof m);
+  evHead = (evHead + 1) % 24; if (evCount < 24) evCount++;
+  Serial.printf("[event] %s\n", m);
+  sendEventUdp(m);
+}
+void wdtPause()  { esp_task_wdt_delete(NULL); }   // before long blocking work (updates)
+
 WebServer server(80);
 
 // ---- Over-the-air update ----
@@ -86,8 +107,9 @@ bool brake = false, calMode = false;
 float calV = 0;
 uint32_t lastBeat = 0, lastLoop = 0, lastPrint = 0;
 bool timedOut = true;
-bool otaBusy = false;
-uint32_t linkTimeouts = 0, maxGapMs = 0, wifiDrops = 0;   // during an update the motors stay off
+bool otaBusy = false;   // during an update the motors stay off
+uint32_t linkTimeouts = 0, maxGapMs = 0, wifiDrops = 0;
+uint32_t gapWin = 0;   // slowest page message in the current telemetry window
 
 struct Side {
   int spdPin, dirPin;
@@ -267,7 +289,7 @@ async function sys(){try{const j=await(await fetch('/info',{cache:'no-store'})).
   ['Uptime',h+'h '+m+'m '+s2+'s'],['CPU',j.chip+' rev '+j.rev+', '+j.cores+' cores @ '+j.mhz+' MHz'],
   ['CPU temperature',j.temp.toFixed(1)+' °C'],['Free RAM',(j.heap/1024).toFixed(1)+' kB of '+(j.heapSize/1024).toFixed(0)+' kB (lowest '+(j.heapMin/1024).toFixed(1)+' kB)'],
   ['Flash',(j.flash/1048576).toFixed(0)+' MB, firmware '+(j.sketch/1024).toFixed(0)+' kB, room for update '+(j.sketchFree/1024).toFixed(0)+' kB'],
-  ['Last reset',j.reset],['Link',(j.lto?'<b style="color:#f88">':'')+j.lto+' timeouts'+(j.lto?'</b>':'')+', slowest '+j.gap+' ms, Wi-Fi drops '+j.drops],['Build',j.build]];
+  ['Last reset',j.reset+' (boot #'+j.boots+')'],['Event log','<a href="/log" style="color:#ff8a1f">open</a>'],['Link',(j.lto?'<b style="color:#f88">':'')+j.lto+' timeouts'+(j.lto?'</b>':'')+', slowest '+j.gap+' ms, Wi-Fi drops '+j.drops],['Build',j.build]];
  $('sys').innerHTML=rows.map(r=>'<tr><td style="padding:2px 8px 2px 0;color:#aaa">'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
 }catch(e){}}
 sys();setInterval(sys,3000);
@@ -298,6 +320,7 @@ void handleSet() {
   calMode = cal;
   uint32_t gap = millis() - lastBeat;
   if (!timedOut && gap > maxGapMs) maxGapMs = gap;
+  if (!timedOut && gap > gapWin) gapWin = gap;
   lastBeat = millis();
   char buf[96];
   snprintf(buf, sizeof buf, "{\"l\":%.2f,\"r\":%.2f,\"dl\":%d,\"dr\":%d}", L.volts, R.volts, L.dir, R.dir);
@@ -328,12 +351,12 @@ void handleInfo() {
     "\"chip\":\"%s\",\"rev\":%d,\"cores\":%d,\"mhz\":%lu,\"temp\":%.1f,"
     "\"heap\":%lu,\"heapSize\":%lu,\"heapMin\":%lu,"
     "\"flash\":%lu,\"sketch\":%lu,\"sketchFree\":%lu,\"reset\":\"%s\",\"build\":%d,"
-    "\"lto\":%lu,\"gap\":%lu,\"drops\":%lu}",
+    "\"lto\":%lu,\"gap\":%lu,\"drops\":%lu,\"boots\":%lu}",
     ip.c_str(), ssid.c_str(), ap ? 0 : WiFi.RSSI(), WiFi.macAddress().c_str(), millis() / 1000,
     ESP.getChipModel(), ESP.getChipRevision(), ESP.getChipCores(), (unsigned long)ESP.getCpuFreqMHz(), temperatureRead(),
     (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getHeapSize(), (unsigned long)ESP.getMinFreeHeap(),
     (unsigned long)ESP.getFlashChipSize(), (unsigned long)ESP.getSketchSize(), (unsigned long)ESP.getFreeSketchSpace(),
-    resetName(), FW_BUILD, (unsigned long)linkTimeouts, (unsigned long)maxGapMs, (unsigned long)wifiDrops);
+    resetName(), FW_BUILD, (unsigned long)linkTimeouts, (unsigned long)maxGapMs, (unsigned long)wifiDrops, (unsigned long)bootCount);
   server.send(200, "application/json", buf);
 }
 
@@ -341,6 +364,13 @@ void handleInfo() {
 bool ghUpdateRequested = false;
 
 long fetchLatestBuild() {
+  wdtPause();                         // GitHub can take several seconds
+  long v = fetchLatestBuildInner();
+  esp_task_wdt_add(NULL);
+  return v;
+}
+
+long fetchLatestBuildInner() {
   WiFiClientSecure c; c.setInsecure();          // TODO: pin GitHub's root certificate
   HTTPClient h;
   h.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
@@ -362,6 +392,8 @@ void handleFw() {
 }
 
 void runGithubUpdate() {
+  logEvent("update from GitHub started");
+  wdtPause();
   Serial.println("Update from GitHub: downloading...");
   WiFiClientSecure c; c.setInsecure();
   httpUpdate.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
@@ -381,6 +413,7 @@ void setup() {
   delay(500);
 
   prefs.begin("eksi6", false);
+  bootCount = prefs.getUInt("boots", 0) + 1; prefs.putUInt("boots", bootCount);
   Serial.printf("\n\neksi6 Wi-Fi bench test - build %d\n", FW_BUILD);
   if (prefs.getString("pass", "").length() == 0 && prefs.getString("ssid", "").length() == 0) {
     askWifi();
@@ -396,7 +429,8 @@ void setup() {
   WiFi.setHostname("eksi6");
   WiFi.setSleep(false);          // no modem sleep: much lower and steadier latency
   WiFi.setAutoReconnect(true);
-  WiFi.begin(prefs.getString("ssid").c_str(), prefs.getString("pass").c_str());
+  wifiSsid = prefs.getString("ssid"); wifiPass = prefs.getString("pass");
+  WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
   Serial.print("Connecting");
   uint32_t t0 = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) { delay(500); Serial.print('.'); }
@@ -408,8 +442,9 @@ void setup() {
   } else {
     Serial.println("Could not connect (wrong password? 5 GHz only?). Press RESET and type w to retry.");
     Serial.println("Starting own network instead: name eksi6-test, password eksi6test");
-    WiFi.mode(WIFI_AP);
+    WiFi.mode(WIFI_AP_STA);                 // own network AND keep trying the home Wi-Fi
     WiFi.softAP("eksi6-test", "eksi6test");
+    WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
     Serial.printf(">>> Join it, then open  http://%s\n", WiFi.softAPIP().toString().c_str());
   }
 
@@ -417,6 +452,11 @@ void setup() {
   server.on("/set", handleSet);
   server.on("/fw", handleFw);
   server.on("/info", handleInfo);
+  server.on("/log", []() {
+    String out = "eksi6 event log (seconds since start)\n";
+    for (int i = 0; i < evCount; i++) { Ev &e = evLog[(evHead - evCount + i + 24) % 24]; out += String(e.t) + " s  " + e.msg + "\n"; }
+    server.send(200, "text/plain", out);
+  });
 
   server.on("/update", HTTP_GET, []() {
     if (!server.authenticate(OTA_USER, OTA_PASS)) return server.requestAuthentication();
@@ -431,7 +471,7 @@ void setup() {
     if (!server.authenticate(OTA_USER, OTA_PASS)) return;
     HTTPUpload &u = server.upload();
     if (u.status == UPLOAD_FILE_START) {
-      motorsOff(); otaBusy = true;
+      motorsOff(); otaBusy = true; wdtPause();
       Serial.printf("Web update: %s\n", u.filename.c_str());
       Update.begin(UPDATE_SIZE_UNKNOWN);
     } else if (u.status == UPLOAD_FILE_WRITE) {
@@ -447,15 +487,74 @@ void setup() {
 
   ArduinoOTA.setHostname("eksi6");
   ArduinoOTA.setPassword(OTA_PASS);
-  ArduinoOTA.onStart([]() { motorsOff(); otaBusy = true; Serial.println("OTA update started - motors off"); });
+  ArduinoOTA.onStart([]() { motorsOff(); otaBusy = true; wdtPause(); Serial.println("OTA update started - motors off"); });
   ArduinoOTA.onEnd([]() { Serial.println("\nOTA done, restarting"); });
   ArduinoOTA.onProgress([](unsigned int a, unsigned int b) { Serial.printf("OTA %u%%\r", a * 100 / b); });
   ArduinoOTA.onError([](ota_error_t e) { Serial.printf("OTA error %u\n", e); otaBusy = false; });
   ArduinoOTA.begin();
+  udp.begin(TELEMETRY_PORT);
+
+  esp_task_wdt_config_t wcfg = { .timeout_ms = WDT_TIMEOUT_MS, .idle_core_mask = 0, .trigger_panic = true };
+  if (esp_task_wdt_reconfigure(&wcfg) != ESP_OK) esp_task_wdt_init(&wcfg);
+  esp_task_wdt_add(NULL);
+
+  logEvent("boot #%lu, reset: %s", (unsigned long)bootCount, resetName());
   lastLoop = millis();
 }
 
+// Wi-Fi watchdog: re-join after 10 s down, full restart after 90 s down
+void wifiSupervisor(uint32_t now) {
+  if (!(WiFi.getMode() & WIFI_STA) || wifiSsid.length() == 0) return;
+  static uint32_t downSince = 0, lastTry = 0;
+  static bool wasUp = false;
+  bool up = WiFi.status() == WL_CONNECTED;
+  if (up) {
+    if (!wasUp) {
+      logEvent("Wi-Fi up %s %d dBm", WiFi.localIP().toString().c_str(), WiFi.RSSI());
+      MDNS.end(); MDNS.begin("eksi6"); MDNS.enableArduino(3232, true);   // keep eksi6.local working
+    }
+    downSince = 0; wasUp = true; return;
+  }
+  if (wasUp) { wasUp = false; wifiDrops++; logEvent("Wi-Fi lost"); }
+  if (!downSince) downSince = now;
+  if (now - downSince > 10000 && now - lastTry > 10000) {
+    lastTry = now; logEvent("Wi-Fi re-join");
+    WiFi.disconnect(); WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
+  }
+  if (now - downSince > 90000) { logEvent("Wi-Fi dead 90 s -> restart"); delay(200); ESP.restart(); }
+}
+
+IPAddress telemetryTarget() {
+  if (WiFi.status() == WL_CONNECTED) return WiFi.broadcastIP();
+  return IPAddress(192, 168, 4, 255);
+}
+
+void sendEventUdp(const char *msg) {
+  if (WiFi.status() != WL_CONNECTED && !(WiFi.getMode() & WIFI_AP)) return;
+  char b[128]; snprintf(b, sizeof b, "{\"t\":\"ev\",\"up\":%lu,\"msg\":\"%s\"}", millis() / 1000, msg);
+  udp.beginPacket(telemetryTarget(), TELEMETRY_PORT); udp.print(b); udp.endPacket();
+}
+
+void sendTelemetry(uint32_t now) {
+  static uint32_t last = 0;
+  if (now - last < 1000) return;
+  last = now;
+  if (WiFi.status() != WL_CONNECTED && !(WiFi.getMode() & WIFI_AP)) return;
+  char b[400];
+  snprintf(b, sizeof b,
+    "{\"t\":\"tel\",\"build\":%d,\"boot\":%lu,\"up\":%lu,\"ip\":\"%s\",\"rssi\":%d,"
+    "\"heap\":%lu,\"minheap\":%lu,\"temp\":%.1f,\"page\":%d,\"gap\":%lu,\"lto\":%lu,\"drops\":%lu,"
+    "\"l\":%.2f,\"r\":%.2f,\"dl\":%d,\"dr\":%d,\"reset\":\"%s\"}",
+    FW_BUILD, (unsigned long)bootCount, now / 1000, WiFi.localIP().toString().c_str(), WiFi.RSSI(),
+    (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMinFreeHeap(), temperatureRead(), timedOut ? 0 : 1,
+    (unsigned long)gapWin, (unsigned long)linkTimeouts, (unsigned long)wifiDrops,
+    L.volts, R.volts, L.dir, R.dir, resetName());
+  gapWin = 0;
+  udp.beginPacket(telemetryTarget(), TELEMETRY_PORT); udp.print(b); udp.endPacket();
+}
+
 void loop() {
+  esp_task_wdt_reset();
   ArduinoOTA.handle();
   server.handleClient();
   if (ghUpdateRequested) { ghUpdateRequested = false; delay(300); runGithubUpdate(); }
@@ -465,11 +564,9 @@ void loop() {
   bool wasTimedOut = timedOut;
   timedOut = (now - lastBeat > HEARTBEAT_TIMEOUT_MS);
   if (timedOut && !wasTimedOut && lastBeat != 0) linkTimeouts++;
-  static uint32_t lastWifiCheck = 0;
-  if (WiFi.getMode() == WIFI_STA && now - lastWifiCheck > 2000) {
-    lastWifiCheck = now;
-    if (WiFi.status() != WL_CONNECTED) { wifiDrops++; WiFi.reconnect(); }
-  }
+  if (timedOut && !wasTimedOut && lastBeat != 0) logEvent("page link lost (no command > %lu ms)", (unsigned long)HEARTBEAT_TIMEOUT_MS);
+  wifiSupervisor(now);
+  sendTelemetry(now);
   if (timedOut) calMode = false;
   if (calMode) calV = min(calV + CAL_RATE * dt, 2.8f);
   updateSide(L, dt, now);
