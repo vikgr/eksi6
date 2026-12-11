@@ -48,7 +48,7 @@ const int PIN_BRAKE = 23;   // brake line (only once the transistor is built)
 const bool REVERSE_WITH_DIODE = false;   // Vik uses BS107 transistors (2026-12-07)
 
 const float V_MAX            = 3.20f;  // DAC limit
-const uint32_t HEARTBEAT_TIMEOUT_MS = 500;
+const uint32_t HEARTBEAT_TIMEOUT_MS = 800;   // page sends every 200 ms; 800 ms tolerates Wi-Fi hiccups
 const uint32_t REVERSE_PAUSE_MS     = 400;  // standstill before flipping direction
 const float CAL_V0 = 0.90f, CAL_RATE = 0.10f;  // "find start" sweep: from 0.9 V, +0.1 V per second
 
@@ -86,7 +86,8 @@ bool brake = false, calMode = false;
 float calV = 0;
 uint32_t lastBeat = 0, lastLoop = 0, lastPrint = 0;
 bool timedOut = true;
-bool otaBusy = false;   // during an update the motors stay off
+bool otaBusy = false;
+uint32_t linkTimeouts = 0, maxGapMs = 0, wifiDrops = 0;   // during an update the motors stay off
 
 struct Side {
   int spdPin, dirPin;
@@ -103,7 +104,12 @@ void motorsOff() {
   dacWrite(L.spdPin, 0); dacWrite(R.spdPin, 0);
 }
 
+int dirState[40];   // last state written per pin: -1 unknown, 0 forward, 1 reverse
 void setDirPin(int pin, bool reverse) {
+  static bool init = false;
+  if (!init) { for (int i = 0; i < 40; i++) dirState[i] = -1; init = true; }
+  if (dirState[pin] == (int)reverse) return;   // re-configuring a pin every loop can glitch it
+  dirState[pin] = reverse;
   if (REVERSE_WITH_DIODE) {
     if (reverse) { pinMode(pin, OUTPUT); digitalWrite(pin, LOW); }
     else pinMode(pin, INPUT);             // floating: diode blocks, controller sees "forward"
@@ -239,14 +245,18 @@ cb.onpointerdown=e=>{e.preventDefault();cb.setPointerCapture(e.pointerId);l=0;r=
 const cup=()=>{if(!cal)return;cal=0;cb.classList.remove('on');if(lastCalV>0.9){st.vs=+Math.max(0.8,lastCalV-0.04).toFixed(2);if(st.vm<st.vs+0.1)st.vm=+(st.vs+0.3).toFixed(2);show();save();}send();};
 cb.onpointerup=cup;cb.onpointercancel=cup;
 $('bk').onclick=()=>{brk=brk?0:1;$('bk').classList.toggle('on',!!brk);send();};
+let inflight=false;
 async function send(){
+ if(inflight)return; inflight=true;
+ const ac=new AbortController(); const to=setTimeout(()=>ac.abort(),700);
  try{
   const q=`/set?l=${l.toFixed(3)}&r=${r.toFixed(3)}&vs=${st.vs}&vm=${st.vm}&rt=${st.rt}&b=${brk}&cal=${cal}&rev=${st.rev?1:0}`;
-  const s=await(await fetch(q,{cache:'no-store'})).json();
+  const s=await(await fetch(q,{cache:'no-store',signal:ac.signal})).json();
   $('ol').textContent=(s.dl<0?'R ':'')+s.l.toFixed(2)+' V';$('or').textContent=(s.dr<0?'R ':'')+s.r.toFixed(2)+' V';
   if(cal)lastCalV=s.l;
   $('link').textContent='connected';$('link').style.color='#6d6';
  }catch(e){$('link').textContent='NO LINK';$('link').style.color='#f55';}
+ clearTimeout(to); inflight=false;
 }
 setInterval(send,200);
 async function fw(){try{const j=await(await fetch('/fw',{cache:'no-store'})).json();$('fwv').textContent='build '+j.cur+(j.busy?' - updating...':'');return j;}catch(e){}}
@@ -257,7 +267,7 @@ async function sys(){try{const j=await(await fetch('/info',{cache:'no-store'})).
   ['Uptime',h+'h '+m+'m '+s2+'s'],['CPU',j.chip+' rev '+j.rev+', '+j.cores+' cores @ '+j.mhz+' MHz'],
   ['CPU temperature',j.temp.toFixed(1)+' °C'],['Free RAM',(j.heap/1024).toFixed(1)+' kB of '+(j.heapSize/1024).toFixed(0)+' kB (lowest '+(j.heapMin/1024).toFixed(1)+' kB)'],
   ['Flash',(j.flash/1048576).toFixed(0)+' MB, firmware '+(j.sketch/1024).toFixed(0)+' kB, room for update '+(j.sketchFree/1024).toFixed(0)+' kB'],
-  ['Last reset',j.reset],['Build',j.build]];
+  ['Last reset',j.reset],['Link',(j.lto?'<b style="color:#f88">':'')+j.lto+' timeouts'+(j.lto?'</b>':'')+', slowest '+j.gap+' ms, Wi-Fi drops '+j.drops],['Build',j.build]];
  $('sys').innerHTML=rows.map(r=>'<tr><td style="padding:2px 8px 2px 0;color:#aaa">'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
 }catch(e){}}
 sys();setInterval(sys,3000);
@@ -286,6 +296,8 @@ void handleSet() {
   bool cal = server.arg("cal") == "1";
   if (cal && !calMode) calV = CAL_V0;
   calMode = cal;
+  uint32_t gap = millis() - lastBeat;
+  if (!timedOut && gap > maxGapMs) maxGapMs = gap;
   lastBeat = millis();
   char buf[96];
   snprintf(buf, sizeof buf, "{\"l\":%.2f,\"r\":%.2f,\"dl\":%d,\"dr\":%d}", L.volts, R.volts, L.dir, R.dir);
@@ -315,12 +327,13 @@ void handleInfo() {
     "{\"ip\":\"%s\",\"ssid\":\"%s\",\"rssi\":%d,\"mac\":\"%s\",\"up\":%lu,"
     "\"chip\":\"%s\",\"rev\":%d,\"cores\":%d,\"mhz\":%lu,\"temp\":%.1f,"
     "\"heap\":%lu,\"heapSize\":%lu,\"heapMin\":%lu,"
-    "\"flash\":%lu,\"sketch\":%lu,\"sketchFree\":%lu,\"reset\":\"%s\",\"build\":%d}",
+    "\"flash\":%lu,\"sketch\":%lu,\"sketchFree\":%lu,\"reset\":\"%s\",\"build\":%d,"
+    "\"lto\":%lu,\"gap\":%lu,\"drops\":%lu}",
     ip.c_str(), ssid.c_str(), ap ? 0 : WiFi.RSSI(), WiFi.macAddress().c_str(), millis() / 1000,
     ESP.getChipModel(), ESP.getChipRevision(), ESP.getChipCores(), (unsigned long)ESP.getCpuFreqMHz(), temperatureRead(),
     (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getHeapSize(), (unsigned long)ESP.getMinFreeHeap(),
     (unsigned long)ESP.getFlashChipSize(), (unsigned long)ESP.getSketchSize(), (unsigned long)ESP.getFreeSketchSpace(),
-    resetName(), FW_BUILD);
+    resetName(), FW_BUILD, (unsigned long)linkTimeouts, (unsigned long)maxGapMs, (unsigned long)wifiDrops);
   server.send(200, "application/json", buf);
 }
 
@@ -381,6 +394,8 @@ void setup() {
 
   WiFi.mode(WIFI_STA);
   WiFi.setHostname("eksi6");
+  WiFi.setSleep(false);          // no modem sleep: much lower and steadier latency
+  WiFi.setAutoReconnect(true);
   WiFi.begin(prefs.getString("ssid").c_str(), prefs.getString("pass").c_str());
   Serial.print("Connecting");
   uint32_t t0 = millis();
@@ -447,7 +462,14 @@ void loop() {
   if (otaBusy) { motorsOff(); return; }
   uint32_t now = millis();
   float dt = (now - lastLoop) / 1000.0f; lastLoop = now;
+  bool wasTimedOut = timedOut;
   timedOut = (now - lastBeat > HEARTBEAT_TIMEOUT_MS);
+  if (timedOut && !wasTimedOut && lastBeat != 0) linkTimeouts++;
+  static uint32_t lastWifiCheck = 0;
+  if (WiFi.getMode() == WIFI_STA && now - lastWifiCheck > 2000) {
+    lastWifiCheck = now;
+    if (WiFi.status() != WL_CONNECTED) { wifiDrops++; WiFi.reconnect(); }
+  }
   if (timedOut) calMode = false;
   if (calMode) calV = min(calV + CAL_RATE * dt, 2.8f);
   updateSide(L, dt, now);
