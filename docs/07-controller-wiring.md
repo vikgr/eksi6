@@ -121,3 +121,9 @@ Wiring: solder a wire to F3 on every controller → F3 of 1+2+3 joined → D of 
 F3 of 4+5+6 joined → D of BS107 right (gate from screw P13 = pin 14). S → GND, 100 kΩ G–S. Web firmware build ≥ 9 (transistor mode).
 
 Controller 1 lost its learning during the tests (drives once, then locks until power-cycle): redo the learning procedure before reuse.
+
+### Second controller type: "MG CON" (Wuxi Meige Huafeng, board K-A1.3, MGDZ 2016-09)
+
+Two of our controllers use this board. Here **F3 is not reverse — reverse is pad F4** (bottom row: PWM · GND · 48V · H+ · GND · F5 · **F4**).
+Verified 11 Dec 2026. Wire F4 exactly like F3 on the other type (to the D leg of the BS107 of that side).
+⚠️ On this board the pads **48V** and **H+** carry battery voltage — never touch them. **X** (next to DS) is probably learning.
