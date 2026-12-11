@@ -183,7 +183,11 @@ input[type=range]{width:100%}
   <button data-l="0" data-r="-1">&#8601;</button><button data-l="-1" data-r="-1">&#8595;</button><button data-l="-1" data-r="0">&#8600;</button>
  </div>
  <div class="small">Hold an arrow to drive, release to stop. Diagonals: inner side stands still. &#8634;/&#8635;: one side forward, other side backwards (or standing still while reverse is not wired).</div>
- <label style="margin-top:10px"><input type="checkbox" id="rev"> Reverse wires are connected (diodes / transistors). Off = backward commands just stop that side.</label>
+ <label style="margin-top:10px"><input type="checkbox" id="rev"> Reverse wires are connected (dark blue wires). Off = backward commands just stop that side.</label>
+ <div class="small" style="margin-top:8px">Fix-ups if a test shows wrong behaviour:</div>
+ <label><input type="checkbox" id="swap"> Swap sides (left arrow moves the right wheels)</label>
+ <label><input type="checkbox" id="invL"> Invert left (left wheels go back on &#8593;)</label>
+ <label><input type="checkbox" id="invR"> Invert right (right wheels go back on &#8593;)</label>
  <div class="row" style="margin-top:8px">
   <div style="flex:1">Left <div class="big" id="ol">0.00 V</div></div>
   <div style="flex:1">Right <div class="big" id="or">0.00 V</div></div>
@@ -211,19 +215,19 @@ input[type=range]{width:100%}
 
 <script>
 const $=id=>document.getElementById(id);
-let st={vs:1.60,vm:2.00,rt:4,sp:30,rev:false};
+let st={vs:1.60,vm:2.00,rt:4,sp:30,rev:true,swap:false,invL:false,invR:false};
 try{Object.assign(st,JSON.parse(localStorage.getItem('eksi6')||'{}'));}catch(e){}
 let l=0,r=0,brk=0,cal=0,lastCalV=0;
 function save(){try{localStorage.setItem('eksi6',JSON.stringify(st));}catch(e){}}
 function show(){for(const k of['vs','vm','rt','sp']){$(k).value=st[k];}
  $('vsv').textContent=(+st.vs).toFixed(2);$('vmv').textContent=(+st.vm).toFixed(2);$('rtv').textContent=st.rt;$('spv').textContent=st.sp;}
 for(const k of['vs','vm','rt','sp'])$(k).oninput=e=>{st[k]=parseFloat(e.target.value);if(st.vm<st.vs+0.1)st.vm=+(st.vs+0.1).toFixed(2);show();save();};
-$('rev').checked=!!st.rev;$('rev').onchange=e=>{st.rev=e.target.checked;save();stopAll();};
+for(const k of['rev','swap','invL','invR']){$(k).checked=!!st[k];$(k).onchange=e=>{st[k]=e.target.checked;save();stopAll();};}
 show();
 function stopAll(){l=0;r=0;cal=0;document.querySelectorAll('button.on').forEach(b=>{if(b.id!=='bk')b.classList.remove('on')});send();}
 $('stop').onpointerdown=stopAll;$('c').onpointerdown=stopAll;
 document.querySelectorAll('.pad button[data-l]').forEach(b=>{
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);const k=st.sp/100;l=+b.dataset.l*k;r=+b.dataset.r*k;if(!st.rev){l=Math.max(0,l);r=Math.max(0,r);}b.classList.add('on');send();};
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);const k=st.sp/100;l=+b.dataset.l*k;r=+b.dataset.r*k;if(st.swap){const t=l;l=r;r=t;}if(st.invL)l=-l;if(st.invR)r=-r;if(!st.rev){l=Math.max(0,l);r=Math.max(0,r);}b.classList.add('on');send();};
  const up=()=>{l=0;r=0;b.classList.remove('on');send();};b.onpointerup=up;b.onpointercancel=up;});
 const cb=$('cal');
 cb.onpointerdown=e=>{e.preventDefault();cb.setPointerCapture(e.pointerId);l=0;r=0;cal=1;cb.classList.add('on');send();};
