@@ -363,6 +363,7 @@ void handleInfo() {
 // ---------- update from GitHub ----------
 bool ghUpdateRequested = false;
 
+long fetchLatestBuildInner();
 long fetchLatestBuild() {
   wdtPause();                         // GitHub can take several seconds
   long v = fetchLatestBuildInner();
