@@ -206,6 +206,11 @@ input[type=range]{width:100%}
 </div>
 
 <div class="card">
+ <b>System</b>
+ <table class="small" id="sys" style="width:100%;margin-top:6px;color:#ddd"></table>
+</div>
+
+<div class="card">
  <b>Firmware</b> <span class="small" id="fwv"></span>
  <div class="row" style="margin-top:8px">
   <button id="chk">Check for update</button><button id="upd" style="display:none">Install update</button>
@@ -246,6 +251,16 @@ async function send(){
 setInterval(send,200);
 async function fw(){try{const j=await(await fetch('/fw',{cache:'no-store'})).json();$('fwv').textContent='build '+j.cur+(j.busy?' - updating...':'');return j;}catch(e){}}
 fw();
+async function sys(){try{const j=await(await fetch('/info',{cache:'no-store'})).json();
+ const up=j.up, h=Math.floor(up/3600), m=Math.floor(up/60)%60, s2=up%60;
+ const rows=[['IP address',j.ip],['Wi-Fi',j.ssid+' ('+j.rssi+' dBm)'],['Name','http://eksi6.local'],['MAC',j.mac],
+  ['Uptime',h+'h '+m+'m '+s2+'s'],['CPU',j.chip+' rev '+j.rev+', '+j.cores+' cores @ '+j.mhz+' MHz'],
+  ['CPU temperature',j.temp.toFixed(1)+' °C'],['Free RAM',(j.heap/1024).toFixed(1)+' kB of '+(j.heapSize/1024).toFixed(0)+' kB (lowest '+(j.heapMin/1024).toFixed(1)+' kB)'],
+  ['Flash',(j.flash/1048576).toFixed(0)+' MB, firmware '+(j.sketch/1024).toFixed(0)+' kB, room for update '+(j.sketchFree/1024).toFixed(0)+' kB'],
+  ['Last reset',j.reset],['Build',j.build]];
+ $('sys').innerHTML=rows.map(r=>'<tr><td style="padding:2px 8px 2px 0;color:#aaa">'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+}catch(e){}}
+sys();setInterval(sys,3000);
 $('chk').onclick=async()=>{$('fwmsg').textContent='Asking GitHub...';
  try{const j=await(await fetch('/fw?check=1',{cache:'no-store'})).json();
   if(j.latest<0){$('fwmsg').textContent='Could not reach GitHub.';return;}
@@ -274,6 +289,38 @@ void handleSet() {
   lastBeat = millis();
   char buf[96];
   snprintf(buf, sizeof buf, "{\"l\":%.2f,\"r\":%.2f,\"dl\":%d,\"dr\":%d}", L.volts, R.volts, L.dir, R.dir);
+  server.send(200, "application/json", buf);
+}
+
+// ---------- system info ----------
+const char *resetName() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON: return "power on";
+    case ESP_RST_SW: return "software (update / restart)";
+    case ESP_RST_PANIC: return "crash";
+    case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: return "watchdog";
+    case ESP_RST_BROWNOUT: return "brown-out (power dipped!)";
+    case ESP_RST_DEEPSLEEP: return "deep sleep";
+    case ESP_RST_EXT: return "reset button";
+    default: return "other";
+  }
+}
+
+void handleInfo() {
+  bool ap = (WiFi.getMode() == WIFI_AP);
+  String ip = ap ? WiFi.softAPIP().toString() : WiFi.localIP().toString();
+  String ssid = ap ? String("eksi6-test (own network)") : WiFi.SSID();
+  char buf[640];
+  snprintf(buf, sizeof buf,
+    "{\"ip\":\"%s\",\"ssid\":\"%s\",\"rssi\":%d,\"mac\":\"%s\",\"up\":%lu,"
+    "\"chip\":\"%s\",\"rev\":%d,\"cores\":%d,\"mhz\":%lu,\"temp\":%.1f,"
+    "\"heap\":%lu,\"heapSize\":%lu,\"heapMin\":%lu,"
+    "\"flash\":%lu,\"sketch\":%lu,\"sketchFree\":%lu,\"reset\":\"%s\",\"build\":%d}",
+    ip.c_str(), ssid.c_str(), ap ? 0 : WiFi.RSSI(), WiFi.macAddress().c_str(), millis() / 1000,
+    ESP.getChipModel(), ESP.getChipRevision(), ESP.getChipCores(), (unsigned long)ESP.getCpuFreqMHz(), temperatureRead(),
+    (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getHeapSize(), (unsigned long)ESP.getMinFreeHeap(),
+    (unsigned long)ESP.getFlashChipSize(), (unsigned long)ESP.getSketchSize(), (unsigned long)ESP.getFreeSketchSpace(),
+    resetName(), FW_BUILD);
   server.send(200, "application/json", buf);
 }
 
@@ -354,6 +401,7 @@ void setup() {
   server.on("/", []() { server.send_P(200, "text/html", PAGE); });
   server.on("/set", handleSet);
   server.on("/fw", handleFw);
+  server.on("/info", handleInfo);
 
   server.on("/update", HTTP_GET, []() {
     if (!server.authenticate(OTA_USER, OTA_PASS)) return server.requestAuthentication();
