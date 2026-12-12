@@ -1,0 +1,22 @@
+name: Publish Website
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/**"
+      - "mkdocs.yml"
+permissions:
+  contents: write
+jobs:
+  deploy:
+    # Only run in the upstream repository (owned by ESP32Async), not in forks
+    if: github.repository_owner == 'ESP32Async'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: 3.x
+      - run: pip install mkdocs-material
+      - run: mkdocs gh-deploy --force

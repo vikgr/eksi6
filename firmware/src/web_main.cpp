@@ -1,7 +1,8 @@
 // Framework libraries listed here so PlatformIO finds them
 #include <Network.h>
 #include <WiFi.h>
-#include <WebServer.h>
+#include <AsyncTCP.h>
+#include <ESPAsyncWebServer.h>
 #include <ESPmDNS.h>
 #include <Preferences.h>
 #include <ArduinoOTA.h>

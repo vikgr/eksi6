@@ -28,7 +28,7 @@ day = datetime.date.today().isoformat()
 csv_path = os.path.join(LOGDIR, f"telemetry-{day}.csv")
 ev_path = os.path.join(LOGDIR, f"events-{day}.log")
 FIELDS = ["time", "build", "boot", "up", "ip", "rssi", "heap", "minheap", "temp",
-          "page", "gap", "lto", "drops", "l", "r", "dl", "dr", "reset", "http_ms"]
+          "page", "gap", "lto", "drops", "ws", "ap", "l", "r", "dl", "dr", "reset", "http_ms"]
 
 RED, GRN, YEL, CYN, DIM, RST = "\033[31m", "\033[32m", "\033[33m", "\033[36m", "\033[2m", "\033[0m"
 
@@ -55,7 +55,8 @@ def status_line(t):
     return (f"{now_s()}  {t.get('ip')}  up {t.get('up')}s  boot #{t.get('boot')}  "
             f"{rc}{rssi} dBm{RST}  heap {t.get('heap', 0)//1024} kB (min {t.get('minheap', 0)//1024})  "
             f"{t.get('temp')}°C  {link}  slowest {t.get('gap')} ms  timeouts {t.get('lto')}  "
-            f"drops {t.get('drops')}  L {t.get('l')}V R {t.get('r')}V  http {state['http_ms'] or '-'} ms")
+            f"drops {t.get('drops')}  pages {t.get('ws', '?')}  direct {t.get('ap', '?')}  L {t.get('l')}V R {t.get('r')}V  "
+            f"http {state['http_ms'] or '-'} ms")
 
 
 def http_checker():

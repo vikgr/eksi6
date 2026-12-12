@@ -12,12 +12,17 @@
 // If the Wi-Fi does not connect, it makes its own network
 //   "eksi6-test", password "eksi6test", page at http://192.168.4.1
 //
-// SAFETY: wheels off the ground. The page sends a heartbeat every 200 ms; if it stops
+// Build 15+: asynchronous web server + WebSocket control, so a slow or broken browser
+// connection can never freeze the ESP. Own network "eksi6" (pw eksi6robot, http://192.168.4.1)
+// is always on next to the home Wi-Fi, for a direct link when the router signal is weak.
+//
+// SAFETY: wheels off the ground. The page sends a command every 100 ms; if it stops
 // (tab closed, Wi-Fi lost, laptop asleep) both sides ramp down to 0.
 // Speed = start voltage + fraction * (max - start), ramped over the ramp time.
 
 #include <WiFi.h>
-#include <WebServer.h>
+#include <AsyncTCP.h>
+#include <ESPAsyncWebServer.h>
 #include <ESPmDNS.h>
 #include <Preferences.h>
 #include <ArduinoOTA.h>
@@ -50,7 +55,8 @@ const int PIN_BRAKE = 23;   // brake line (only once the transistor is built)
 const bool REVERSE_WITH_DIODE = false;   // Vik uses BS107 transistors (2026-12-07)
 
 const float V_MAX            = 3.20f;  // DAC limit
-const uint32_t HEARTBEAT_TIMEOUT_MS = 800;   // page sends every 200 ms; 800 ms tolerates Wi-Fi hiccups
+const uint32_t HEARTBEAT_TIMEOUT_MS = 800;   // page sends every 100 ms over the WebSocket
+const char *AP_SSID = "eksi6", *AP_PASS = "eksi6robot";   // always-on direct network
 const uint32_t REVERSE_PAUSE_MS     = 400;  // standstill before flipping direction
 const float CAL_V0 = 0.90f, CAL_RATE = 0.10f;  // "find start" sweep: from 0.9 V, +0.1 V per second
 
@@ -74,7 +80,8 @@ void logEvent(const char *fmt, ...) {
 }
 void wdtPause()  { esp_task_wdt_delete(NULL); }   // before long blocking work (updates)
 
-WebServer server(80);
+AsyncWebServer server(80);
+AsyncWebSocket ws("/ws");
 
 // ---- Over-the-air update ----
 // From the laptop:  pio run -e web_ota -t upload          (PlatformIO, password below)
@@ -105,9 +112,12 @@ void motorsOff();   // defined below
 float vStart = 1.40f, vMax = 2.00f, rampSec = 4.0f;
 bool brake = false, calMode = false;
 float calV = 0;
-uint32_t lastBeat = 0, lastLoop = 0, lastPrint = 0;
+volatile uint32_t lastBeat = 0;
+uint32_t lastLoop = 0, lastPrint = 0;
 bool timedOut = true;
-bool otaBusy = false;   // during an update the motors stay off
+volatile bool otaBusy = false;   // during an update the motors stay off
+volatile bool restartRequested = false, checkRequested = false;
+volatile long latestBuild = -2;   // -2 = not asked, -3 = asking, -1 = failed
 uint32_t linkTimeouts = 0, maxGapMs = 0, wifiDrops = 0;
 uint32_t gapWin = 0;   // slowest page message in the current telemetry window
 
@@ -267,25 +277,28 @@ cb.onpointerdown=e=>{e.preventDefault();cb.setPointerCapture(e.pointerId);l=0;r=
 const cup=()=>{if(!cal)return;cal=0;cb.classList.remove('on');if(lastCalV>0.9){st.vs=+Math.max(0.8,lastCalV-0.04).toFixed(2);if(st.vm<st.vs+0.1)st.vm=+(st.vs+0.3).toFixed(2);show();save();}send();};
 cb.onpointerup=cup;cb.onpointercancel=cup;
 $('bk').onclick=()=>{brk=brk?0:1;$('bk').classList.toggle('on',!!brk);send();};
-let inflight=false;
-async function send(){
- if(inflight)return; inflight=true;
- const ac=new AbortController(); const to=setTimeout(()=>ac.abort(),700);
- try{
-  const q=`/set?l=${l.toFixed(3)}&r=${r.toFixed(3)}&vs=${st.vs}&vm=${st.vm}&rt=${st.rt}&b=${brk}&cal=${cal}&rev=${st.rev?1:0}`;
-  const s=await(await fetch(q,{cache:'no-store',signal:ac.signal})).json();
-  $('ol').textContent=(s.dl<0?'R ':'')+s.l.toFixed(2)+' V';$('or').textContent=(s.dr<0?'R ':'')+s.r.toFixed(2)+' V';
-  if(cal)lastCalV=s.l;
-  $('link').textContent='connected';$('link').style.color='#6d6';
- }catch(e){$('link').textContent='NO LINK';$('link').style.color='#f55';}
- clearTimeout(to); inflight=false;
+let ws=null,lastRx=0;
+function connect(){
+ try{ws=new WebSocket('ws://'+location.host+'/ws');}catch(e){setTimeout(connect,1000);return;}
+ ws.onmessage=e=>{const a=e.data.split(' ');if(a[0]!=='S')return;lastRx=Date.now();
+  const lv=+a[1],rv=+a[2];$('ol').textContent=(+a[3]<0?'R ':'')+lv.toFixed(2)+' V';$('or').textContent=(+a[4]<0?'R ':'')+rv.toFixed(2)+' V';
+  if(cal)lastCalV=lv;};
+ ws.onclose=()=>{ws=null;setTimeout(connect,700);};
+ ws.onerror=()=>{try{ws.close();}catch(e){}};
 }
-setInterval(send,200);
+connect();
+function send(){
+ if(!ws||ws.readyState!==1)return;
+ if(ws.bufferedAmount>256)return;   // link is congested: skip, don't pile up
+ ws.send(`C ${l.toFixed(3)} ${r.toFixed(3)} ${st.vs} ${st.vm} ${st.rt} ${brk} ${cal} ${st.rev?1:0}`);
+}
+setInterval(send,100);
+setInterval(()=>{const ok=Date.now()-lastRx<700;$('link').textContent=ok?'connected':'NO LINK';$('link').style.color=ok?'#6d6':'#f55';},250);
 async function fw(){try{const j=await(await fetch('/fw',{cache:'no-store'})).json();$('fwv').textContent='build '+j.cur+(j.busy?' - updating...':'');return j;}catch(e){}}
 fw();
 async function sys(){try{const j=await(await fetch('/info',{cache:'no-store'})).json();
  const up=j.up, h=Math.floor(up/3600), m=Math.floor(up/60)%60, s2=up%60;
- const rows=[['IP address',j.ip],['Wi-Fi',j.ssid+' ('+j.rssi+' dBm)'],['Name','http://eksi6.local'],['MAC',j.mac],
+ const rows=[['IP address',j.ip+' &nbsp;·&nbsp; direct: 192.168.4.1 (Wi-Fi "eksi6")'],['Wi-Fi',j.ssid+' ('+j.rssi+' dBm)'],['Name','http://eksi6.local'],['MAC',j.mac],
   ['Uptime',h+'h '+m+'m '+s2+'s'],['CPU',j.chip+' rev '+j.rev+', '+j.cores+' cores @ '+j.mhz+' MHz'],
   ['CPU temperature',j.temp.toFixed(1)+' °C'],['Free RAM',(j.heap/1024).toFixed(1)+' kB of '+(j.heapSize/1024).toFixed(0)+' kB (lowest '+(j.heapMin/1024).toFixed(1)+' kB)'],
   ['Flash',(j.flash/1048576).toFixed(0)+' MB, firmware '+(j.sketch/1024).toFixed(0)+' kB, room for update '+(j.sketchFree/1024).toFixed(0)+' kB'],
@@ -294,7 +307,8 @@ async function sys(){try{const j=await(await fetch('/info',{cache:'no-store'})).
 }catch(e){}}
 sys();setInterval(sys,3000);
 $('chk').onclick=async()=>{$('fwmsg').textContent='Asking GitHub...';
- try{const j=await(await fetch('/fw?check=1',{cache:'no-store'})).json();
+ try{await fetch('/fw?check=1',{cache:'no-store'});let j;
+  for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,500));j=await(await fetch('/fw',{cache:'no-store'})).json();if(j.latest!==-3)break;}
   if(j.latest<0){$('fwmsg').textContent='Could not reach GitHub.';return;}
   $('fwmsg').textContent=`Installed: build ${j.cur}.  Newest on GitHub: build ${j.latest}.`;
   $('upd').style.display='inline-block';$('upd').textContent=j.latest>j.cur?'Install build '+j.latest:'Reinstall build '+j.latest;
@@ -307,24 +321,38 @@ $('upd').onclick=async()=>{if(!confirm('Motors will stop. Download and install t
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll();});
 </script></body></html>)HTML";
 
-void handleSet() {
-  L.target = constrain(server.arg("l").toFloat(), -1.0f, 1.0f);
-  R.target = constrain(server.arg("r").toFloat(), -1.0f, 1.0f);
-  if (server.arg("rev") != "1") { L.target = max(L.target, 0.0f); R.target = max(R.target, 0.0f); }  // no reverse wiring: never request reverse
-  if (server.hasArg("vs")) vStart = constrain(server.arg("vs").toFloat(), 0.5f, 2.8f);
-  if (server.hasArg("vm")) vMax = constrain(server.arg("vm").toFloat(), vStart, V_MAX);
-  if (server.hasArg("rt")) rampSec = constrain(server.arg("rt").toFloat(), 0.5f, 20.0f);
-  brake = server.arg("b") == "1";
-  bool cal = server.arg("cal") == "1";
+// WebSocket command: "C l r vs vm rt brake cal rev"  -> reply "S lV rV dirL dirR"
+void onWsCommand(AsyncWebSocketClient *c, char *msg) {
+  float l, r, vs, vm, rt; int b, cal, rev;
+  if (sscanf(msg, "C %f %f %f %f %f %d %d %d", &l, &r, &vs, &vm, &rt, &b, &cal, &rev) != 8) return;
+  L.target = constrain(l, -1.0f, 1.0f);
+  R.target = constrain(r, -1.0f, 1.0f);
+  if (!rev) { L.target = max(L.target, 0.0f); R.target = max(R.target, 0.0f); }
+  vStart = constrain(vs, 0.5f, 2.8f);
+  vMax = constrain(vm, vStart, V_MAX);
+  rampSec = constrain(rt, 0.5f, 20.0f);
+  brake = b == 1;
   if (cal && !calMode) calV = CAL_V0;
-  calMode = cal;
-  uint32_t gap = millis() - lastBeat;
+  calMode = cal == 1;
+  uint32_t now = millis(), gap = now - lastBeat;
   if (!timedOut && gap > maxGapMs) maxGapMs = gap;
   if (!timedOut && gap > gapWin) gapWin = gap;
-  lastBeat = millis();
-  char buf[96];
-  snprintf(buf, sizeof buf, "{\"l\":%.2f,\"r\":%.2f,\"dl\":%d,\"dr\":%d}", L.volts, R.volts, L.dir, R.dir);
-  server.send(200, "application/json", buf);
+  lastBeat = now;
+  char out[48];
+  snprintf(out, sizeof out, "S %.2f %.2f %d %d", L.volts, R.volts, L.dir, R.dir);
+  if (c->canSend()) c->text(out);
+}
+
+void onWsEvent(AsyncWebSocket *server, AsyncWebSocketClient *c, AwsEventType type, void *arg, uint8_t *data, size_t len) {
+  if (type == WS_EVT_DATA) {
+    AwsFrameInfo *info = (AwsFrameInfo *)arg;
+    if (info->final && info->index == 0 && info->len == len && info->opcode == WS_TEXT && len < 120) {
+      char msg[128]; memcpy(msg, data, len); msg[len] = 0;
+      onWsCommand(c, msg);
+    }
+  } else if (type == WS_EVT_CONNECT) {
+    if (ws.count() > 4) c->close();   // a handful of pages at most
+  }
 }
 
 // ---------- system info ----------
@@ -341,10 +369,10 @@ const char *resetName() {
   }
 }
 
-void handleInfo() {
-  bool ap = (WiFi.getMode() == WIFI_AP);
+void handleInfo(AsyncWebServerRequest *req) {
+  bool ap = (WiFi.status() != WL_CONNECTED);
   String ip = ap ? WiFi.softAPIP().toString() : WiFi.localIP().toString();
-  String ssid = ap ? String("eksi6-test (own network)") : WiFi.SSID();
+  String ssid = ap ? String("(home Wi-Fi not connected)") : WiFi.SSID();
   char buf[640];
   snprintf(buf, sizeof buf,
     "{\"ip\":\"%s\",\"ssid\":\"%s\",\"rssi\":%d,\"mac\":\"%s\",\"up\":%lu,"
@@ -357,11 +385,11 @@ void handleInfo() {
     (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getHeapSize(), (unsigned long)ESP.getMinFreeHeap(),
     (unsigned long)ESP.getFlashChipSize(), (unsigned long)ESP.getSketchSize(), (unsigned long)ESP.getFreeSketchSpace(),
     resetName(), FW_BUILD, (unsigned long)linkTimeouts, (unsigned long)maxGapMs, (unsigned long)wifiDrops, (unsigned long)bootCount);
-  server.send(200, "application/json", buf);
+  req->send(200, "application/json", buf);
 }
 
 // ---------- update from GitHub ----------
-bool ghUpdateRequested = false;
+volatile bool ghUpdateRequested = false;
 
 long fetchLatestBuildInner();
 long fetchLatestBuild() {
@@ -383,13 +411,12 @@ long fetchLatestBuildInner() {
   return v;
 }
 
-void handleFw() {
-  long latest = -2;
-  if (server.hasArg("check")) latest = fetchLatestBuild();
-  if (server.hasArg("go")) { motorsOff(); otaBusy = true; ghUpdateRequested = true; }
+void handleFw(AsyncWebServerRequest *req) {
+  if (req->hasParam("check")) { latestBuild = -3; checkRequested = true; }   // done in loop(), never here
+  if (req->hasParam("go")) { motorsOff(); otaBusy = true; ghUpdateRequested = true; }
   char buf[80];
-  snprintf(buf, sizeof buf, "{\"cur\":%d,\"latest\":%ld,\"busy\":%d}", FW_BUILD, latest, otaBusy ? 1 : 0);
-  server.send(200, "application/json", buf);
+  snprintf(buf, sizeof buf, "{\"cur\":%d,\"latest\":%ld,\"busy\":%d}", FW_BUILD, (long)latestBuild, otaBusy ? 1 : 0);
+  req->send(200, "application/json", buf);
 }
 
 void runGithubUpdate() {
@@ -426,7 +453,8 @@ void setup() {
     if (in == "w" || in == "W") askWifi();
   }
 
-  WiFi.mode(WIFI_STA);
+  WiFi.mode(WIFI_AP_STA);       // home Wi-Fi + own direct network at the same time
+  WiFi.softAP(AP_SSID, AP_PASS);
   WiFi.setHostname("eksi6");
   WiFi.setSleep(false);          // no modem sleep: much lower and steadier latency
   WiFi.setAutoReconnect(true);
@@ -440,49 +468,37 @@ void setup() {
   if (WiFi.status() == WL_CONNECTED) {
     Serial.printf("Connected to %s\n", WiFi.SSID().c_str());
     Serial.printf(">>> Open  http://%s  (or http://eksi6.local)\n", WiFi.localIP().toString().c_str());
-  } else {
+  }
+  Serial.printf(">>> Direct: join Wi-Fi \"%s\" (password %s) and open http://%s\n", AP_SSID, AP_PASS, WiFi.softAPIP().toString().c_str());
+  if (WiFi.status() != WL_CONNECTED) {
     Serial.println("Could not connect (wrong password? 5 GHz only?). Press RESET and type w to retry.");
-    Serial.println("Starting own network instead: name eksi6-test, password eksi6test");
-    WiFi.mode(WIFI_AP_STA);                 // own network AND keep trying the home Wi-Fi
-    WiFi.softAP("eksi6-test", "eksi6test");
-    WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
-    Serial.printf(">>> Join it, then open  http://%s\n", WiFi.softAPIP().toString().c_str());
+    Serial.println("Home Wi-Fi not found yet - keeps trying in the background.");
   }
 
-  server.on("/", []() { server.send_P(200, "text/html", PAGE); });
-  server.on("/set", handleSet);
-  server.on("/fw", handleFw);
-  server.on("/info", handleInfo);
-  server.on("/log", []() {
+  ws.onEvent(onWsEvent);
+  server.addHandler(&ws);
+  server.on("/", HTTP_GET, [](AsyncWebServerRequest *r) { r->send(200, "text/html", PAGE); });
+  server.on("/fw", HTTP_GET, handleFw);
+  server.on("/info", HTTP_GET, handleInfo);
+  server.on("/log", HTTP_GET, [](AsyncWebServerRequest *r) {
     String out = "eksi6 event log (seconds since start)\n";
     for (int i = 0; i < evCount; i++) { Ev &e = evLog[(evHead - evCount + i + 24) % 24]; out += String(e.t) + " s  " + e.msg + "\n"; }
-    server.send(200, "text/plain", out);
+    r->send(200, "text/plain", out);
   });
-
-  server.on("/update", HTTP_GET, []() {
-    if (!server.authenticate(OTA_USER, OTA_PASS)) return server.requestAuthentication();
-    server.send_P(200, "text/html", UPDATE_PAGE);
+  server.on("/update", HTTP_GET, [](AsyncWebServerRequest *r) {
+    if (!r->authenticate(OTA_USER, OTA_PASS)) return r->requestAuthentication();
+    r->send(200, "text/html", UPDATE_PAGE);
   });
-  server.on("/update", HTTP_POST, []() {
-    if (!server.authenticate(OTA_USER, OTA_PASS)) return server.requestAuthentication();
+  server.on("/update", HTTP_POST, [](AsyncWebServerRequest *r) {
+    if (!r->authenticate(OTA_USER, OTA_PASS)) return r->requestAuthentication();
     bool ok = !Update.hasError();
-    server.send(ok ? 200 : 500, "text/plain", ok ? "Update OK" : "Update FAILED");
-    if (ok) { delay(500); ESP.restart(); }
-  }, []() {
-    if (!server.authenticate(OTA_USER, OTA_PASS)) return;
-    HTTPUpload &u = server.upload();
-    if (u.status == UPLOAD_FILE_START) {
-      motorsOff(); otaBusy = true; wdtPause();
-      Serial.printf("Web update: %s\n", u.filename.c_str());
-      Update.begin(UPDATE_SIZE_UNKNOWN);
-    } else if (u.status == UPLOAD_FILE_WRITE) {
-      Update.write(u.buf, u.currentSize);
-    } else if (u.status == UPLOAD_FILE_END) {
-      if (Update.end(true)) Serial.printf("Web update done: %u bytes\n", u.totalSize);
-      else Update.printError(Serial);
-    } else if (u.status == UPLOAD_FILE_ABORTED) {
-      Update.abort(); otaBusy = false;
-    }
+    r->send(ok ? 200 : 500, "text/plain", ok ? "Update OK" : "Update FAILED");
+    if (ok) restartRequested = true; else otaBusy = false;
+  }, [](AsyncWebServerRequest *r, String filename, size_t index, uint8_t *data, size_t len, bool final) {
+    if (!r->authenticate(OTA_USER, OTA_PASS)) return;
+    if (index == 0) { motorsOff(); otaBusy = true; Update.begin(UPDATE_SIZE_UNKNOWN); }
+    if (len) Update.write(data, len);
+    if (final) { if (!Update.end(true)) Update.printError(Serial); }
   });
   server.begin();
 
@@ -540,16 +556,15 @@ void sendTelemetry(uint32_t now) {
   static uint32_t last = 0;
   if (now - last < 1000) return;
   last = now;
-  if (WiFi.status() != WL_CONNECTED && !(WiFi.getMode() & WIFI_AP)) return;
-  char b[400];
+  char b[440];
   snprintf(b, sizeof b,
     "{\"t\":\"tel\",\"build\":%d,\"boot\":%lu,\"up\":%lu,\"ip\":\"%s\",\"rssi\":%d,"
     "\"heap\":%lu,\"minheap\":%lu,\"temp\":%.1f,\"page\":%d,\"gap\":%lu,\"lto\":%lu,\"drops\":%lu,"
-    "\"l\":%.2f,\"r\":%.2f,\"dl\":%d,\"dr\":%d,\"reset\":\"%s\"}",
+    "\"l\":%.2f,\"r\":%.2f,\"dl\":%d,\"dr\":%d,\"reset\":\"%s\",\"ws\":%u,\"ap\":%u}",
     FW_BUILD, (unsigned long)bootCount, now / 1000, WiFi.localIP().toString().c_str(), WiFi.RSSI(),
     (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMinFreeHeap(), temperatureRead(), timedOut ? 0 : 1,
     (unsigned long)gapWin, (unsigned long)linkTimeouts, (unsigned long)wifiDrops,
-    L.volts, R.volts, L.dir, R.dir, resetName());
+    L.volts, R.volts, L.dir, R.dir, resetName(), (unsigned)ws.count(), (unsigned)WiFi.softAPgetStationNum());
   gapWin = 0;
   udp.beginPacket(telemetryTarget(), TELEMETRY_PORT); udp.print(b); udp.endPacket();
 }
@@ -557,15 +572,21 @@ void sendTelemetry(uint32_t now) {
 void loop() {
   esp_task_wdt_reset();
   ArduinoOTA.handle();
-  server.handleClient();
+  if (restartRequested) { logEvent("web update done -> restart"); delay(500); ESP.restart(); }
   if (ghUpdateRequested) { ghUpdateRequested = false; delay(300); runGithubUpdate(); }
-  if (otaBusy) { motorsOff(); return; }
+  if (otaBusy) { motorsOff(); delay(5); return; }
+  if (checkRequested) { checkRequested = false; motorsOff(); latestBuild = fetchLatestBuild(); }
+  static uint32_t lastClean = 0;
+  if (millis() - lastClean > 1000) { lastClean = millis(); ws.cleanupClients(4); }
   uint32_t now = millis();
   float dt = (now - lastLoop) / 1000.0f; lastLoop = now;
   bool wasTimedOut = timedOut;
   timedOut = (now - lastBeat > HEARTBEAT_TIMEOUT_MS);
   if (timedOut && !wasTimedOut && lastBeat != 0) linkTimeouts++;
-  if (timedOut && !wasTimedOut && lastBeat != 0) logEvent("page link lost (no command > %lu ms)", (unsigned long)HEARTBEAT_TIMEOUT_MS);
+  static uint32_t linkUpSince = 0;
+  if (!timedOut && wasTimedOut) linkUpSince = now;
+  if (timedOut && !wasTimedOut && lastBeat != 0 && now - linkUpSince > 3000)   // don't spam while flapping
+    logEvent("page link lost (no command > %lu ms)", (unsigned long)HEARTBEAT_TIMEOUT_MS);
   wifiSupervisor(now);
   sendTelemetry(now);
   if (timedOut) calMode = false;
