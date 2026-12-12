@@ -55,7 +55,8 @@ const int PIN_BRAKE = 23;   // brake line (only once the transistor is built)
 const bool REVERSE_WITH_DIODE = false;   // Vik uses BS107 transistors (2026-12-07)
 
 const float V_MAX            = 3.20f;  // DAC limit
-const uint32_t HEARTBEAT_TIMEOUT_MS = 800;   // page sends every 100 ms over the WebSocket
+const uint32_t HEARTBEAT_TIMEOUT_MS = 1500;  // page sends every 100 ms; short Wi-Fi gaps keep the last command,
+                                             // after 1.5 s without commands the wheels ramp down
 const char *AP_SSID = "eksi6", *AP_PASS = "eksi6robot";   // always-on direct network
 const uint32_t REVERSE_PAUSE_MS     = 400;  // standstill before flipping direction
 const float CAL_V0 = 0.90f, CAL_RATE = 0.10f;  // "find start" sweep: from 0.9 V, +0.1 V per second
@@ -109,7 +110,9 @@ void motorsOff();   // defined below
 
 
 // settings, sent by the page each heartbeat
-float vStart = 1.40f, vMax = 2.00f, rampSec = 4.0f;
+float vStart = 1.40f, vMax = 2.00f, rampSec = 12.0f;
+const float SOFT_START_V = 0.15f;   // creep up from just below the start voltage, so the wheel starts gently
+const float JERK_TIME_S  = 1.5f;    // time to build up to full acceleration (S-curve)
 bool brake = false, calMode = false;
 float calV = 0;
 volatile uint32_t lastBeat = 0;
@@ -125,6 +128,7 @@ struct Side {
   int spdPin, dirPin;
   float target = 0;     // -1..+1 from the page
   float mag = 0;        // current speed fraction 0..1
+  float rate = 0;       // current change of mag per second (S-curve state)
   int dir = 1;          // +1 forward, -1 reverse
   uint32_t zeroSince = 0;
   float volts = 0;
@@ -154,12 +158,22 @@ void updateSide(Side &s, float dt, uint32_t now) {
   float t = timedOut ? 0 : s.target;
   int want = (t > 0.001f) ? 1 : (t < -0.001f ? -1 : 0);
   float goal = (want == 0 || want == s.dir) ? fabsf(t) : 0;   // must stop before reversing
-  float up = dt / max(rampSec, 0.3f), down = up * 1.5f;       // stopping a bit quicker than starting
-  if (goal > s.mag) s.mag = min(goal, s.mag + up); else s.mag = max(goal, s.mag - down);
+  // S-curve: the rate of change itself ramps up and down (no jerk at start, no jerk at the target)
+  float maxRate = 1.0f / max(rampSec, 2.0f);              // full speed change takes rampSec seconds
+  if (goal < s.mag) maxRate *= 1.3f;                       // slowing down slightly quicker (no brakes yet)
+  float acc = maxRate / JERK_TIME_S;
+  float dist = goal - s.mag;
+  float near = sqrtf(2.0f * acc * fabsf(dist));            // ease in to the target
+  float wantRate = copysignf(min(maxRate, near), dist);
+  if (s.rate < wantRate) s.rate = min(wantRate, s.rate + acc * dt); else s.rate = max(wantRate, s.rate - acc * dt);
+  float nm = s.mag + s.rate * dt;
+  if ((dist > 0 && nm > goal) || (dist < 0 && nm < goal) || fabsf(dist) < 0.0005f) { nm = goal; s.rate = 0; }
+  s.mag = constrain(nm, 0.0f, 1.0f);
   if (s.mag > 0.0005f) s.zeroSince = now;
   else if (want != 0 && want != s.dir && now - s.zeroSince > REVERSE_PAUSE_MS) { s.dir = want; s.zeroSince = now; }
   setDirPin(s.dirPin, s.dir < 0);
-  s.volts = (s.mag < 0.0005f) ? 0 : vStart + s.mag * (vMax - vStart);
+  float vPre = max(0.5f, vStart - SOFT_START_V);
+  s.volts = (s.mag < 0.0005f) ? 0 : vPre + s.mag * (vMax - vPre);
   if (calMode && !timedOut) s.volts = calV;
   dacWrite(s.spdPin, (int)(constrain(s.volts, 0.0f, V_MAX) / 3.3f * 255.0f + 0.5f));
 }
@@ -212,6 +226,7 @@ input[type=range]{width:100%}
 </style></head><body>
 <h1>eksi6 bench test &middot; <span id="link">connecting...</span></h1>
 <button id="stop">STOP</button>
+<div class="small" style="margin:4px 0 10px">STOP cuts power at once (wheels roll out). Releasing an arrow slows down gently.</div>
 
 <div class="card">
  <label>Speed: <b id="spv">30</b> %<input type="range" id="sp" min="5" max="100" step="5" value="30"></label>
@@ -236,7 +251,7 @@ input[type=range]{width:100%}
  <b>Tuning</b>
  <label>Start voltage (wheel just begins to turn): <b id="vsv"></b> V<input type="range" id="vs" min="0.8" max="2.5" step="0.02"></label>
  <label>Voltage at 100 % speed: <b id="vmv"></b> V<input type="range" id="vm" min="1.0" max="3.2" step="0.05"></label>
- <label>Ramp time 0 &rarr; full: <b id="rtv"></b> s<input type="range" id="rt" min="1" max="15" step="0.5"></label>
+ <label>Ramp time 0 &rarr; full: <b id="rtv"></b> s<input type="range" id="rt" min="3" max="30" step="1"></label>
  <div class="row" style="margin-top:10px">
   <button id="cal">Hold: find start</button><span class="small">Hold it; the voltage climbs slowly from 0.9 V. Release the moment the wheels start turning &rarr; that becomes the start voltage.</span>
  </div>
@@ -258,17 +273,18 @@ input[type=range]{width:100%}
 
 <script>
 const $=id=>document.getElementById(id);
-let st={vs:1.60,vm:2.00,rt:4,sp:30,rev:true,swap:false,invL:false,invR:false};
-try{Object.assign(st,JSON.parse(localStorage.getItem('eksi6v2')||'{}'));}catch(e){}
+let st={vs:1.60,vm:1.90,rt:12,sp:20,rev:true,swap:false,invL:false,invR:false};
+try{Object.assign(st,JSON.parse(localStorage.getItem('eksi6v3')||'{}'));}catch(e){}
 let l=0,r=0,brk=0,cal=0,lastCalV=0;
-function save(){try{localStorage.setItem('eksi6v2',JSON.stringify(st));}catch(e){}}
+function save(){try{localStorage.setItem('eksi6v3',JSON.stringify(st));}catch(e){}}
 function show(){for(const k of['vs','vm','rt','sp']){$(k).value=st[k];}
  $('vsv').textContent=(+st.vs).toFixed(2);$('vmv').textContent=(+st.vm).toFixed(2);$('rtv').textContent=st.rt;$('spv').textContent=st.sp;}
 for(const k of['vs','vm','rt','sp'])$(k).oninput=e=>{st[k]=parseFloat(e.target.value);if(st.vm<st.vs+0.1)st.vm=+(st.vs+0.1).toFixed(2);show();save();};
 for(const k of['rev','swap','invL','invR']){$(k).checked=!!st[k];$(k).onchange=e=>{st[k]=e.target.checked;save();stopAll();};}
 show();
+function estop(){l=0;r=0;cal=0;if(ws&&ws.readyState===1)ws.send('X');stopAll();}
 function stopAll(){l=0;r=0;cal=0;document.querySelectorAll('button.on').forEach(b=>{if(b.id!=='bk')b.classList.remove('on')});send();}
-$('stop').onpointerdown=stopAll;$('c').onpointerdown=stopAll;
+$('stop').onpointerdown=estop;$('c').onpointerdown=estop;
 document.querySelectorAll('.pad button[data-l]').forEach(b=>{
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);const k=st.sp/100;l=+b.dataset.l*k;r=+b.dataset.r*k;if(st.swap){const t=l;l=r;r=t;}if(st.invL)l=-l;if(st.invR)r=-r;if(!st.rev){l=Math.max(0,l);r=Math.max(0,r);}b.classList.add('on');send();};
  const up=()=>{l=0;r=0;b.classList.remove('on');send();};b.onpointerup=up;b.onpointercancel=up;});
@@ -324,6 +340,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll();}
 
 // WebSocket command: "C l r vs vm rt brake cal rev"  -> reply "S lV rV dirL dirR"
 void onWsCommand(AsyncWebSocketClient *c, char *msg) {
+  if (msg[0] == 'X') {   // STOP button: cut the throttle at once (wheels coast), no ramp
+    L.target = R.target = 0; L.mag = R.mag = 0; L.rate = R.rate = 0;
+    lastBeat = millis(); return;
+  }
   float l, r, vs, vm, rt; int b, cal, rev;
   if (sscanf(msg, "C %f %f %f %f %f %d %d %d", &l, &r, &vs, &vm, &rt, &b, &cal, &rev) != 8) return;
   L.target = constrain(l, -1.0f, 1.0f);
@@ -331,7 +351,7 @@ void onWsCommand(AsyncWebSocketClient *c, char *msg) {
   if (!rev) { L.target = max(L.target, 0.0f); R.target = max(R.target, 0.0f); }
   vStart = constrain(vs, 0.5f, 2.8f);
   vMax = constrain(vm, vStart, V_MAX);
-  rampSec = constrain(rt, 0.5f, 20.0f);
+  rampSec = constrain(rt, 2.0f, 30.0f);
   brake = b == 1;
   if (cal && !calMode) calV = CAL_V0;
   calMode = cal == 1;
@@ -456,6 +476,7 @@ void setup() {
 
   WiFi.mode(WIFI_AP_STA);       // home Wi-Fi + own direct network at the same time
   WiFi.softAP(AP_SSID, AP_PASS);
+  WiFi.setTxPower(WIFI_POWER_19_5dBm);   // maximum transmit power
   WiFi.setHostname("eksi6");
   WiFi.setSleep(false);          // no modem sleep: much lower and steadier latency
   WiFi.setAutoReconnect(true);
