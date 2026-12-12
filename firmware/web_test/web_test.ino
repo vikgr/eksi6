@@ -227,8 +227,8 @@ input[type=range]{width:100%}
  <label><input type="checkbox" id="invL"> Invert left (left wheels go back on &#8593;)</label>
  <label><input type="checkbox" id="invR"> Invert right (right wheels go back on &#8593;)</label>
  <div class="row" style="margin-top:8px">
-  <div style="flex:1">Left <div class="big" id="ol">0.00 V</div></div>
-  <div style="flex:1">Right <div class="big" id="or">0.00 V</div></div>
+  <div style="flex:1">Left <div class="big" id="ol">0.00 V</div><div class="small" id="pl">reverse pin: off</div></div>
+  <div style="flex:1">Right <div class="big" id="or">0.00 V</div><div class="small" id="pr">reverse pin: off</div></div>
  </div>
 </div>
 
@@ -259,9 +259,9 @@ input[type=range]{width:100%}
 <script>
 const $=id=>document.getElementById(id);
 let st={vs:1.60,vm:2.00,rt:4,sp:30,rev:true,swap:false,invL:false,invR:false};
-try{Object.assign(st,JSON.parse(localStorage.getItem('eksi6')||'{}'));}catch(e){}
+try{Object.assign(st,JSON.parse(localStorage.getItem('eksi6v2')||'{}'));}catch(e){}
 let l=0,r=0,brk=0,cal=0,lastCalV=0;
-function save(){try{localStorage.setItem('eksi6',JSON.stringify(st));}catch(e){}}
+function save(){try{localStorage.setItem('eksi6v2',JSON.stringify(st));}catch(e){}}
 function show(){for(const k of['vs','vm','rt','sp']){$(k).value=st[k];}
  $('vsv').textContent=(+st.vs).toFixed(2);$('vmv').textContent=(+st.vm).toFixed(2);$('rtv').textContent=st.rt;$('spv').textContent=st.sp;}
 for(const k of['vs','vm','rt','sp'])$(k).oninput=e=>{st[k]=parseFloat(e.target.value);if(st.vm<st.vs+0.1)st.vm=+(st.vs+0.1).toFixed(2);show();save();};
@@ -282,7 +282,8 @@ function connect(){
  try{ws=new WebSocket('ws://'+location.host+'/ws');}catch(e){setTimeout(connect,1000);return;}
  ws.onmessage=e=>{const a=e.data.split(' ');if(a[0]!=='S')return;lastRx=Date.now();
   const lv=+a[1],rv=+a[2];$('ol').textContent=(+a[3]<0?'R ':'')+lv.toFixed(2)+' V';$('or').textContent=(+a[4]<0?'R ':'')+rv.toFixed(2)+' V';
-  if(cal)lastCalV=lv;};
+  if(cal)lastCalV=lv;
+  $('pl').textContent='reverse pin (screw GND#2): '+(+a[3]<0?'ON 3.3 V':'off 0 V');$('pr').textContent='reverse pin (screw P13): '+(+a[4]<0?'ON 3.3 V':'off 0 V');};
  ws.onclose=()=>{ws=null;setTimeout(connect,700);};
  ws.onerror=()=>{try{ws.close();}catch(e){}};
 }
@@ -541,7 +542,16 @@ void wifiSupervisor(uint32_t now) {
   if (now - downSince > 90000) { logEvent("Wi-Fi dead 90 s -> restart"); delay(200); ESP.restart(); }
 }
 
+IPAddress laptopIp; uint32_t laptopSeen = 0;   // telemetry.py says hello -> we answer it directly (unicast is reliable, broadcast is not)
+void pollLaptopHello() {
+  int n = udp.parsePacket();
+  if (n > 0) {
+    char b[16]; int k = udp.read(b, sizeof b - 1); b[k > 0 ? k : 0] = 0;
+    if (strncmp(b, "hello", 5) == 0) { laptopIp = udp.remoteIP(); laptopSeen = millis(); }
+  }
+}
 IPAddress telemetryTarget() {
+  if (laptopSeen && millis() - laptopSeen < 10000) return laptopIp;
   if (WiFi.status() == WL_CONNECTED) return WiFi.broadcastIP();
   return IPAddress(192, 168, 4, 255);
 }
@@ -588,6 +598,7 @@ void loop() {
   if (timedOut && !wasTimedOut && lastBeat != 0 && now - linkUpSince > 3000)   // don't spam while flapping
     logEvent("page link lost (no command > %lu ms)", (unsigned long)HEARTBEAT_TIMEOUT_MS);
   wifiSupervisor(now);
+  pollLaptopHello();
   sendTelemetry(now);
   if (timedOut) calMode = false;
   if (calMode) calV = min(calV + CAL_RATE * dt, 2.8f);

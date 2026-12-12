@@ -77,6 +77,20 @@ def http_checker():
                 event(f"HTTP check failed ({type(e).__name__}) – UDP still alive, web server not answering", RED)
 
 
+def hello_sender(sock):
+    """Tell the ESP where the laptop is, so it sends telemetry straight here (more reliable than broadcast)."""
+    while True:
+        ip = state["ip"]
+        targets = [ip] if ip else []
+        targets.append("255.255.255.255")
+        for t in targets:
+            try:
+                sock.sendto(b"hello", (t, PORT))
+            except OSError:
+                pass
+        time.sleep(2)
+
+
 def watchdog():
     while True:
         time.sleep(0.5)
@@ -93,6 +107,7 @@ def watchdog():
 def main():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
     sock.bind(("", PORT))
     new_file = not os.path.exists(csv_path)
     f = open(csv_path, "a", newline="")
@@ -103,6 +118,7 @@ def main():
     print(f"{DIM}Nothing showing? Fedora firewall: sudo firewall-cmd --add-port={PORT}/udp{RST}")
     threading.Thread(target=watchdog, daemon=True).start()
     threading.Thread(target=http_checker, daemon=True).start()
+    threading.Thread(target=hello_sender, args=(sock,), daemon=True).start()
     try:
         while True:
             data, addr = sock.recvfrom(2048)
