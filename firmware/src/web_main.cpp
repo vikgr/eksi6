@@ -11,4 +11,5 @@
 #include <HTTPClient.h>
 #include <HTTPUpdate.h>
 #include <WiFiUdp.h>
+#include "driver/mcpwm_cap.h"
 #include "../web_test/web_test.ino"

@@ -175,15 +175,35 @@ const float KMH_TURTLE = 1.0f, KMH_RABBIT = 3.0f;   // top speed of each mode (n
 const bool RC_INVERT_STEER = false, RC_INVERT_THR = false;   // flip if the wheel/trigger work the wrong way
 const float RC_DEADBAND = 0.08f;
 volatile uint32_t rcRise[4] = {0}, rcWidth[4] = {1500, 1500, 1000, 1000}, rcLast[4] = {0};
-static inline void IRAM_ATTR rcEdge(int i) {
-  uint32_t t = micros();
-  if (digitalRead(RC_PIN[i])) rcRise[i] = t;
-  else { uint32_t w = t - rcRise[i]; if (w > 600 && w < 2500) { rcWidth[i] = w; rcLast[i] = millis(); } }
+// Pulses are timed by the MCPWM capture hardware (exact to 0.1 us, not disturbed by Wi-Fi).
+volatile uint32_t rcTicksPerUs = 80;
+static bool IRAM_ATTR rcCap(mcpwm_cap_channel_handle_t ch, const mcpwm_capture_event_data_t *ed, void *user) {
+  int i = (int)(intptr_t)user;
+  if (ed->cap_edge == MCPWM_CAP_EDGE_POS) rcRise[i] = ed->cap_value;
+  else { uint32_t w = (ed->cap_value - rcRise[i]) / rcTicksPerUs;
+    if (w > 600 && w < 2500) { rcWidth[i] = w; rcLast[i] = millis(); } }
+  return false;
 }
-void IRAM_ATTR rcIsr0() { rcEdge(0); }
-void IRAM_ATTR rcIsr1() { rcEdge(1); }
-void IRAM_ATTR rcIsr2() { rcEdge(2); }
-void IRAM_ATTR rcIsr3() { rcEdge(3); }
+void rcBegin() {
+  mcpwm_cap_timer_handle_t tmr[2] = {nullptr, nullptr};
+  for (int g = 0; g < 2; g++) {
+    mcpwm_capture_timer_config_t tc = {};
+    tc.group_id = g; tc.clk_src = MCPWM_CAPTURE_CLK_SRC_DEFAULT;
+    if (mcpwm_new_capture_timer(&tc, &tmr[g]) != ESP_OK) { logEvent("RC capture timer %d failed", g); return; }
+    uint32_t res = 0; mcpwm_capture_timer_get_resolution(tmr[g], &res); if (res) rcTicksPerUs = res / 1000000;
+  }
+  for (int i = 0; i < 4; i++) {
+    mcpwm_capture_channel_config_t cc = {};
+    cc.gpio_num = RC_PIN[i]; cc.prescale = 1; cc.flags.pos_edge = 1; cc.flags.neg_edge = 1;
+    mcpwm_cap_channel_handle_t ch = nullptr;
+    if (mcpwm_new_capture_channel(tmr[i < 3 ? 0 : 1], &cc, &ch) != ESP_OK) { logEvent("RC channel %d failed", i + 1); continue; }
+    mcpwm_capture_event_callbacks_t cb = {}; cb.on_cap = rcCap;
+    mcpwm_capture_channel_register_event_callbacks(ch, &cb, (void *)(intptr_t)i);
+    mcpwm_capture_channel_enable(ch);
+  }
+  for (int g = 0; g < 2; g++) { mcpwm_capture_timer_enable(tmr[g]); mcpwm_capture_timer_start(tmr[g]); }
+  logEvent("RC capture ready (%lu ticks/us)", (unsigned long)rcTicksPerUs);
+}
 
 float kmhPerVolt = 9.6f;    // speed gained per volt above the start voltage (estimate; calibrate on the page)
 float rcCentre1 = 1500, rcCentre2 = 1500;
@@ -229,7 +249,10 @@ void rcUpdate(uint32_t now) {
   if (thr == 0) { l = steer; r = -steer; }                         // wheel only: turn on the spot
   else { l = thr + 0.6f * steer * fabsf(thr); r = thr - 0.6f * steer * fabsf(thr);   // arc
          float m = max(1.0f, max(fabsf(l), fabsf(r))); l /= m; r /= m; }
-  L.target = l; R.target = r;
+  // any trigger past the deadband starts at the start voltage (not below it), so both sides really turn
+  float vPre = max(0.5f, vS - SOFT_START_V), fl = constrain((vS - vPre) / max(rcTop - vPre, 0.05f), 0.0f, 0.9f);
+  auto lift = [&](float x) { return x == 0 ? 0.0f : copysignf(fl + (1 - fl) * fabsf(x), x); };
+  L.target = lift(l); R.target = lift(r);
   lastBeat = now;                                                  // remote counts as a live controller
 }
 
@@ -602,11 +625,7 @@ void setup() {
 
   prefs.begin("eksi6", false);
   loadCfg();
-  for (int i = 0; i < 4; i++) pinMode(RC_PIN[i], INPUT);
-  attachInterrupt(digitalPinToInterrupt(RC_PIN[0]), rcIsr0, CHANGE);
-  attachInterrupt(digitalPinToInterrupt(RC_PIN[1]), rcIsr1, CHANGE);
-  attachInterrupt(digitalPinToInterrupt(RC_PIN[2]), rcIsr2, CHANGE);
-  attachInterrupt(digitalPinToInterrupt(RC_PIN[3]), rcIsr3, CHANGE);
+  rcBegin();
   bootCount = prefs.getUInt("boots", 0) + 1; prefs.putUInt("boots", bootCount);
   Serial.printf("\n\neksi6 Wi-Fi bench test - build %d\n", FW_BUILD);
   if (prefs.getString("pass", "").length() == 0 && prefs.getString("ssid", "").length() == 0) {
