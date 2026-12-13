@@ -312,10 +312,10 @@ for(const [id,mode,key] of [['cal',1,'vs'],['calr',2,'vsr']]){const cb=$(id);
  const cup=()=>{if(cal!==mode)return;cal=0;cb.classList.remove('on');if(lastCalV>0.9){st[key]=+Math.max(0.8,lastCalV-0.04).toFixed(2);const hi=Math.max(st.vs,st.vsr);if(st.vm<hi+0.1)st.vm=+(hi+0.3).toFixed(2);show();save();}send();};
  cb.onpointerup=cup;cb.onpointercancel=cup;}
 $('bk').onclick=()=>{brk=brk?0:1;$('bk').classList.toggle('on',!!brk);send();};
-let ws=null,lastRx=0;
+let ws=null,lastRx=0,viewOnly=false;
 function connect(){
  try{ws=new WebSocket('ws://'+location.host+'/ws');}catch(e){setTimeout(connect,1000);return;}
- ws.onmessage=e=>{const a=e.data.split(' ');if(a[0]!=='S')return;lastRx=Date.now();
+ ws.onmessage=e=>{const a=e.data.split(' ');if(a[0]!=='S')return;lastRx=Date.now();viewOnly=(a[5]==='V');
   const lv=+a[1],rv=+a[2];$('ol').textContent=(+a[3]<0?'R ':'')+lv.toFixed(2)+' V';$('or').textContent=(+a[4]<0?'R ':'')+rv.toFixed(2)+' V';
   if(cal)lastCalV=(cal===2?rv:lv);
   $('pl').textContent='reverse pin (screw GND#2): '+(+a[3]<0?'ON 3.3 V':'off 0 V');$('pr').textContent='reverse pin (screw P13): '+(+a[4]<0?'ON 3.3 V':'off 0 V');};
@@ -329,7 +329,7 @@ function send(){
  ws.send(`C ${l.toFixed(3)} ${r.toFixed(3)} ${st.vs} ${st.vm} ${st.rt} ${brk} ${cal} ${st.rev?1:0} ${st.vsr} ${st.mx/100}`);
 }
 setInterval(send,100);
-setInterval(()=>{const ok=Date.now()-lastRx<700;$('link').textContent=ok?'connected':'NO LINK';$('link').style.color=ok?'#6d6':'#f55';},250);
+setInterval(()=>{const ok=Date.now()-lastRx<700;$('link').textContent=!ok?'NO LINK':(viewOnly?'VIEW ONLY - another page is driving':'connected');$('link').style.color=!ok?'#f55':(viewOnly?'#fc3':'#6d6');},250);
 async function fw(){try{const j=await(await fetch('/fw',{cache:'no-store'})).json();$('fwv').textContent='build '+j.cur+(j.busy?' - updating...':'');return j;}catch(e){}}
 fw();
 async function sys(){try{const j=await(await fetch('/info',{cache:'no-store'})).json();
@@ -358,6 +358,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll();}
 </script></body></html>)HTML";
 
 // WebSocket command: "C l r vs vm rt brake cal rev"  -> reply "S lV rV dirL dirR"
+// Only one page drives at a time: the page that last asked for movement owns the controls.
+// Other pages may watch; their idle "stop" messages are ignored. STOP (X) from ANY page always works.
+volatile uint32_t driverId = 0, driverSeen = 0;
+volatile bool driverMoving = false;   // a page that is standing still can be taken over by one that wants to move
 void onWsCommand(AsyncWebSocketClient *c, char *msg) {
   if (msg[0] == 'X') {   // STOP button: cut the throttle at once (wheels coast), no ramp
     L.target = R.target = 0; L.mag = R.mag = 0; L.rate = R.rate = 0;
@@ -369,6 +373,17 @@ void onWsCommand(AsyncWebSocketClient *c, char *msg) {
   float cap = 0.35f;
   if (n < 9) vsr = vs;
   if (sscanf(msg, "C %*f %*f %*f %*f %*f %*d %*d %*d %*f %f", &cap) == 1) maxFrac = constrain(cap, 0.05f, 1.0f);
+  uint32_t nowMs = millis();
+  bool moving = fabsf(l) > 0.001f || fabsf(r) > 0.001f || cal;
+  bool driverAlive = driverId && nowMs - driverSeen < HEARTBEAT_TIMEOUT_MS;
+  if (driverAlive && c->id() != driverId && !(moving && !driverMoving)) {   // another page is driving: ignore
+    char o[48]; snprintf(o, sizeof o, "S %.2f %.2f %d %d V", L.volts, R.volts, L.dir, R.dir);
+    if (c->canSend()) c->text(o);
+    return;
+  }
+  driverId = c->id();
+  driverSeen = nowMs;
+  driverMoving = moving;
   L.target = constrain(l, -maxFrac, maxFrac);
   R.target = constrain(r, -maxFrac, maxFrac);
   if (!rev) { L.target = max(L.target, 0.0f); R.target = max(R.target, 0.0f); }
