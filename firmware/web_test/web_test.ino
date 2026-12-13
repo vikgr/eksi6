@@ -110,10 +110,11 @@ void motorsOff();   // defined below
 
 
 // settings, sent by the page each heartbeat
-float vStart = 1.40f, vMax = 2.00f, rampSec = 12.0f;
+float vStart = 1.40f, vStartR = 1.40f, vMax = 2.00f, rampSec = 12.0f;   // vStart = left side
 const float SOFT_START_V = 0.15f;   // creep up from just below the start voltage, so the wheel starts gently
 const float JERK_TIME_S  = 1.5f;    // time to build up to full acceleration (S-curve)
-bool brake = false, calMode = false;
+bool brake = false;
+int calMode = 0;   // 0 off, 1 find start LEFT, 2 find start RIGHT
 float calV = 0;
 volatile uint32_t lastBeat = 0;
 uint32_t lastLoop = 0, lastPrint = 0;
@@ -136,7 +137,7 @@ struct Side {
 Side L{25, 27}, R{26, 14};
 
 void motorsOff() {
-  L.target = R.target = 0; L.mag = R.mag = 0; L.volts = R.volts = 0; calMode = false;
+  L.target = R.target = 0; L.mag = R.mag = 0; L.volts = R.volts = 0; calMode = 0;
   dacWrite(L.spdPin, 0); dacWrite(R.spdPin, 0);
 }
 
@@ -172,9 +173,10 @@ void updateSide(Side &s, float dt, uint32_t now) {
   if (s.mag > 0.0005f) s.zeroSince = now;
   else if (want != 0 && want != s.dir && now - s.zeroSince > REVERSE_PAUSE_MS) { s.dir = want; s.zeroSince = now; }
   setDirPin(s.dirPin, s.dir < 0);
-  float vPre = max(0.5f, vStart - SOFT_START_V);
+  float vS = (&s == &R) ? vStartR : vStart;   // each side has its own start voltage
+  float vPre = max(0.5f, vS - SOFT_START_V);
   s.volts = (s.mag < 0.0005f) ? 0 : vPre + s.mag * (vMax - vPre);
-  if (calMode && !timedOut) s.volts = calV;
+  if (calMode && !timedOut) s.volts = ((calMode == 1) == (&s == &L)) ? calV : 0;
   dacWrite(s.spdPin, (int)(constrain(s.volts, 0.0f, V_MAX) / 3.3f * 255.0f + 0.5f));
 }
 
@@ -249,11 +251,15 @@ input[type=range]{width:100%}
 
 <div class="card">
  <b>Tuning</b>
- <label>Start voltage (wheel just begins to turn): <b id="vsv"></b> V<input type="range" id="vs" min="0.8" max="2.5" step="0.02"></label>
+ <label>Start voltage LEFT (1·2·3): <b id="vsv"></b> V<input type="range" id="vs" min="0.8" max="2.5" step="0.02"></label>
+ <label>Start voltage RIGHT (4·5·6): <b id="vsrv"></b> V<input type="range" id="vsr" min="0.8" max="2.5" step="0.02"></label>
  <label>Voltage at 100 % speed: <b id="vmv"></b> V<input type="range" id="vm" min="1.0" max="3.2" step="0.05"></label>
  <label>Ramp time 0 &rarr; full: <b id="rtv"></b> s<input type="range" id="rt" min="3" max="30" step="1"></label>
+ <label>Turn power (&#8634; &#8635; and diagonals): <b id="tpv"></b> %<input type="range" id="tp" min="10" max="100" step="5"></label>
+ <label>Straight-line trim: <b id="balv"></b> <span class="small">(drifts to the left &rarr; move right, and the other way round)</span><input type="range" id="bal" min="-20" max="20" step="1"></label>
  <div class="row" style="margin-top:10px">
-  <button id="cal">Hold: find start</button><span class="small">Hold it; the voltage climbs slowly from 0.9 V. Release the moment the wheels start turning &rarr; that becomes the start voltage.</span>
+  <button id="cal">Hold: find start LEFT</button><button id="calr">Hold: find start RIGHT</button>
+  <span class="small">Hold one; only that side's voltage climbs slowly from 0.9 V. Release the moment its wheels start turning &rarr; that becomes its start voltage. Do both, so both sides start together.</span>
  </div>
  <div class="row" style="margin-top:8px"><button id="bk">Brake line</button><span class="small">(only once the brake wire is built)</span></div>
 </div>
@@ -273,32 +279,35 @@ input[type=range]{width:100%}
 
 <script>
 const $=id=>document.getElementById(id);
-let st={vs:1.60,vm:1.90,rt:12,sp:20,rev:true,swap:false,invL:false,invR:false};
+let st={vs:1.60,vsr:1.60,vm:1.90,rt:12,sp:20,tp:45,bal:0,rev:true,swap:false,invL:false,invR:false};
 try{Object.assign(st,JSON.parse(localStorage.getItem('eksi6v3')||'{}'));}catch(e){}
+if(st.vsr===undefined)st.vsr=st.vs;if(st.tp===undefined)st.tp=45;if(st.bal===undefined)st.bal=0;
 let l=0,r=0,brk=0,cal=0,lastCalV=0;
 function save(){try{localStorage.setItem('eksi6v3',JSON.stringify(st));}catch(e){}}
-function show(){for(const k of['vs','vm','rt','sp']){$(k).value=st[k];}
+function show(){for(const k of['vs','vsr','vm','rt','sp','tp','bal']){$(k).value=st[k];}
+ $('vsrv').textContent=(+st.vsr).toFixed(2);$('tpv').textContent=st.tp;$('balv').textContent=(st.bal>0?'+':'')+st.bal+' %';
  $('vsv').textContent=(+st.vs).toFixed(2);$('vmv').textContent=(+st.vm).toFixed(2);$('rtv').textContent=st.rt;$('spv').textContent=st.sp;}
-for(const k of['vs','vm','rt','sp'])$(k).oninput=e=>{st[k]=parseFloat(e.target.value);if(st.vm<st.vs+0.1)st.vm=+(st.vs+0.1).toFixed(2);show();save();};
+for(const k of['vs','vsr','vm','rt','sp','tp','bal'])$(k).oninput=e=>{st[k]=parseFloat(e.target.value);const hi=Math.max(st.vs,st.vsr);if(st.vm<hi+0.1)st.vm=+(hi+0.1).toFixed(2);show();save();};
 for(const k of['rev','swap','invL','invR']){$(k).checked=!!st[k];$(k).onchange=e=>{st[k]=e.target.checked;save();stopAll();};}
 show();
 function estop(){l=0;r=0;cal=0;if(ws&&ws.readyState===1)ws.send('X');stopAll();}
 function stopAll(){l=0;r=0;cal=0;document.querySelectorAll('button.on').forEach(b=>{if(b.id!=='bk')b.classList.remove('on')});send();}
 $('stop').onpointerdown=estop;$('c').onpointerdown=estop;
 document.querySelectorAll('.pad button[data-l]').forEach(b=>{
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);const k=st.sp/100;l=+b.dataset.l*k;r=+b.dataset.r*k;if(st.swap){const t=l;l=r;r=t;}if(st.invL)l=-l;if(st.invR)r=-r;if(!st.rev){l=Math.max(0,l);r=Math.max(0,r);}b.classList.add('on');send();};
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);const turn=(+b.dataset.l)!==(+b.dataset.r);const k=(turn?Math.max(st.tp,st.sp):st.sp)/100;l=+b.dataset.l*k;r=+b.dataset.r*k;
+  const tr=st.bal/100;l*=1+tr;r*=1-tr;l=Math.max(-1,Math.min(1,l));r=Math.max(-1,Math.min(1,r));if(st.swap){const t=l;l=r;r=t;}if(st.invL)l=-l;if(st.invR)r=-r;if(!st.rev){l=Math.max(0,l);r=Math.max(0,r);}b.classList.add('on');send();};
  const up=()=>{l=0;r=0;b.classList.remove('on');send();};b.onpointerup=up;b.onpointercancel=up;});
-const cb=$('cal');
-cb.onpointerdown=e=>{e.preventDefault();cb.setPointerCapture(e.pointerId);l=0;r=0;cal=1;cb.classList.add('on');send();};
-const cup=()=>{if(!cal)return;cal=0;cb.classList.remove('on');if(lastCalV>0.9){st.vs=+Math.max(0.8,lastCalV-0.04).toFixed(2);if(st.vm<st.vs+0.1)st.vm=+(st.vs+0.3).toFixed(2);show();save();}send();};
-cb.onpointerup=cup;cb.onpointercancel=cup;
+for(const [id,mode,key] of [['cal',1,'vs'],['calr',2,'vsr']]){const cb=$(id);
+ cb.onpointerdown=e=>{e.preventDefault();cb.setPointerCapture(e.pointerId);l=0;r=0;cal=mode;lastCalV=0;cb.classList.add('on');send();};
+ const cup=()=>{if(cal!==mode)return;cal=0;cb.classList.remove('on');if(lastCalV>0.9){st[key]=+Math.max(0.8,lastCalV-0.04).toFixed(2);const hi=Math.max(st.vs,st.vsr);if(st.vm<hi+0.1)st.vm=+(hi+0.3).toFixed(2);show();save();}send();};
+ cb.onpointerup=cup;cb.onpointercancel=cup;}
 $('bk').onclick=()=>{brk=brk?0:1;$('bk').classList.toggle('on',!!brk);send();};
 let ws=null,lastRx=0;
 function connect(){
  try{ws=new WebSocket('ws://'+location.host+'/ws');}catch(e){setTimeout(connect,1000);return;}
  ws.onmessage=e=>{const a=e.data.split(' ');if(a[0]!=='S')return;lastRx=Date.now();
   const lv=+a[1],rv=+a[2];$('ol').textContent=(+a[3]<0?'R ':'')+lv.toFixed(2)+' V';$('or').textContent=(+a[4]<0?'R ':'')+rv.toFixed(2)+' V';
-  if(cal)lastCalV=lv;
+  if(cal)lastCalV=(cal===2?rv:lv);
   $('pl').textContent='reverse pin (screw GND#2): '+(+a[3]<0?'ON 3.3 V':'off 0 V');$('pr').textContent='reverse pin (screw P13): '+(+a[4]<0?'ON 3.3 V':'off 0 V');};
  ws.onclose=()=>{ws=null;setTimeout(connect,700);};
  ws.onerror=()=>{try{ws.close();}catch(e){}};
@@ -307,7 +316,7 @@ connect();
 function send(){
  if(!ws||ws.readyState!==1)return;
  if(ws.bufferedAmount>256)return;   // link is congested: skip, don't pile up
- ws.send(`C ${l.toFixed(3)} ${r.toFixed(3)} ${st.vs} ${st.vm} ${st.rt} ${brk} ${cal} ${st.rev?1:0}`);
+ ws.send(`C ${l.toFixed(3)} ${r.toFixed(3)} ${st.vs} ${st.vm} ${st.rt} ${brk} ${cal} ${st.rev?1:0} ${st.vsr}`);
 }
 setInterval(send,100);
 setInterval(()=>{const ok=Date.now()-lastRx<700;$('link').textContent=ok?'connected':'NO LINK';$('link').style.color=ok?'#6d6':'#f55';},250);
@@ -344,17 +353,20 @@ void onWsCommand(AsyncWebSocketClient *c, char *msg) {
     L.target = R.target = 0; L.mag = R.mag = 0; L.rate = R.rate = 0;
     lastBeat = millis(); return;
   }
-  float l, r, vs, vm, rt; int b, cal, rev;
-  if (sscanf(msg, "C %f %f %f %f %f %d %d %d", &l, &r, &vs, &vm, &rt, &b, &cal, &rev) != 8) return;
+  float l, r, vs, vm, rt, vsr; int b, cal, rev;
+  int n = sscanf(msg, "C %f %f %f %f %f %d %d %d %f", &l, &r, &vs, &vm, &rt, &b, &cal, &rev, &vsr);
+  if (n < 8) return;
+  if (n < 9) vsr = vs;
   L.target = constrain(l, -1.0f, 1.0f);
   R.target = constrain(r, -1.0f, 1.0f);
   if (!rev) { L.target = max(L.target, 0.0f); R.target = max(R.target, 0.0f); }
   vStart = constrain(vs, 0.5f, 2.8f);
-  vMax = constrain(vm, vStart, V_MAX);
+  vStartR = constrain(vsr, 0.5f, 2.8f);
+  vMax = constrain(vm, max(vStart, vStartR), V_MAX);
   rampSec = constrain(rt, 2.0f, 30.0f);
   brake = b == 1;
   if (cal && !calMode) calV = CAL_V0;
-  calMode = cal == 1;
+  calMode = (cal == 1 || cal == 2) ? cal : 0;
   uint32_t now = millis(), gap = now - lastBeat;
   if (!timedOut && gap > maxGapMs) maxGapMs = gap;
   if (!timedOut && gap > gapWin) gapWin = gap;
@@ -621,7 +633,7 @@ void loop() {
   wifiSupervisor(now);
   pollLaptopHello();
   sendTelemetry(now);
-  if (timedOut) calMode = false;
+  if (timedOut) calMode = 0;
   if (calMode) calV = min(calV + CAL_RATE * dt, 2.8f);
   updateSide(L, dt, now);
   updateSide(R, dt, now);
