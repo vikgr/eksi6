@@ -151,6 +151,14 @@ def main():
                 sys.stdout.write("\r\033[K" + status_line(t))
                 sys.stdout.flush()
     except KeyboardInterrupt:
+        if state["ip"]:
+            tp = os.path.join(LOGDIR, "trace-" + datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S") + ".csv")
+            try:
+                with urllib.request.urlopen(f"http://{state['ip']}/trace.csv", timeout=10) as r, open(tp, "wb") as fo:
+                    fo.write(r.read())
+                print(f"\n{GRN}Drive trace (last 90 s) saved: {tp}{RST}")
+            except Exception as e:
+                print(f"\n{YEL}Could not download the drive trace: {e}{RST}")
         mins = (time.time() - state["started"]) / 60
         print(f"\n\n{CYN}Summary ({mins:.1f} min): packets {state['packets']}, silences {state['silences']}, "
               f"reboots {state['reboots']}, failed HTTP checks {state['http_fail']}{RST}")

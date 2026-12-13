@@ -136,6 +136,14 @@ struct Side {
 };
 Side L{25, 27}, R{26, 14};
 
+// ---- safety cap: no command can ask for more than this fraction of full speed ----
+float maxFrac = 0.35f;
+
+// ---- drive trace: last 90 s, 10 samples per second, downloadable as /trace.csv ----
+struct Tr { uint32_t ms; int16_t tL, tR, mL, mR; uint16_t vL, vR; int8_t dL, dR; uint16_t gap; uint8_t link; };
+const int TRN = 900;
+Tr *trace = nullptr; int trHead = 0, trCount = 0;
+
 void motorsOff() {
   L.target = R.target = 0; L.mag = R.mag = 0; L.volts = R.volts = 0; calMode = 0;
   dacWrite(L.spdPin, 0); dacWrite(R.spdPin, 0);
@@ -231,7 +239,8 @@ input[type=range]{width:100%}
 <div class="small" style="margin:4px 0 10px">STOP cuts power at once (wheels roll out). Releasing an arrow slows down gently.</div>
 
 <div class="card">
- <label>Speed: <b id="spv">30</b> %<input type="range" id="sp" min="5" max="100" step="5" value="30"></label>
+ <label>Speed: <b id="spv">15</b> %<input type="range" id="sp" min="5" max="100" step="5" value="15"></label>
+ <label>Safety limit (nothing goes faster, turns included): <b id="mxv"></b> %<input type="range" id="mx" min="10" max="100" step="5"></label>
  <div class="pad">
   <button data-l="0" data-r="1">&#8598;</button><button data-l="1" data-r="1">&#8593;</button><button data-l="1" data-r="0">&#8599;</button>
   <button data-l="-1" data-r="1">&#8634;</button><button id="c">STOP</button><button data-l="1" data-r="-1">&#8635;</button>
@@ -250,7 +259,7 @@ input[type=range]{width:100%}
 </div>
 
 <div class="card">
- <b>Tuning</b>
+ <b>Tuning</b> &nbsp;<a href="/trace.csv" style="color:#ff8a1f">Download last 90 s (trace for Claude)</a>
  <label>Start voltage LEFT (1·2·3): <b id="vsv"></b> V<input type="range" id="vs" min="0.8" max="2.5" step="0.02"></label>
  <label>Start voltage RIGHT (4·5·6): <b id="vsrv"></b> V<input type="range" id="vsr" min="0.8" max="2.5" step="0.02"></label>
  <label>Voltage at 100 % speed: <b id="vmv"></b> V<input type="range" id="vm" min="1.0" max="3.2" step="0.05"></label>
@@ -279,15 +288,16 @@ input[type=range]{width:100%}
 
 <script>
 const $=id=>document.getElementById(id);
-let st={vs:1.60,vsr:1.60,vm:1.90,rt:12,sp:20,tp:45,bal:0,rev:true,swap:false,invL:false,invR:false};
-try{Object.assign(st,JSON.parse(localStorage.getItem('eksi6v3')||'{}'));}catch(e){}
-if(st.vsr===undefined)st.vsr=st.vs;if(st.tp===undefined)st.tp=45;if(st.bal===undefined)st.bal=0;
+let st={vs:1.60,vsr:1.60,vm:1.85,rt:15,sp:15,tp:35,bal:0,mx:35,rev:true,swap:false,invL:false,invR:false};
+try{Object.assign(st,JSON.parse(localStorage.getItem('eksi6v4')||'{}'));}catch(e){}
+if(st.mx===undefined)st.mx=35;if(st.vsr===undefined)st.vsr=st.vs;if(st.tp===undefined)st.tp=45;if(st.bal===undefined)st.bal=0;
 let l=0,r=0,brk=0,cal=0,lastCalV=0;
-function save(){try{localStorage.setItem('eksi6v3',JSON.stringify(st));}catch(e){}}
-function show(){for(const k of['vs','vsr','vm','rt','sp','tp','bal']){$(k).value=st[k];}
+function save(){try{localStorage.setItem('eksi6v4',JSON.stringify(st));}catch(e){}}
+function show(){for(const k of['vs','vsr','vm','rt','sp','tp','bal','mx']){$(k).value=st[k];}
+ $('mxv').textContent=st.mx;
  $('vsrv').textContent=(+st.vsr).toFixed(2);$('tpv').textContent=st.tp;$('balv').textContent=(st.bal>0?'+':'')+st.bal+' %';
  $('vsv').textContent=(+st.vs).toFixed(2);$('vmv').textContent=(+st.vm).toFixed(2);$('rtv').textContent=st.rt;$('spv').textContent=st.sp;}
-for(const k of['vs','vsr','vm','rt','sp','tp','bal'])$(k).oninput=e=>{st[k]=parseFloat(e.target.value);const hi=Math.max(st.vs,st.vsr);if(st.vm<hi+0.1)st.vm=+(hi+0.1).toFixed(2);show();save();};
+for(const k of['vs','vsr','vm','rt','sp','tp','bal','mx'])$(k).oninput=e=>{st[k]=parseFloat(e.target.value);const hi=Math.max(st.vs,st.vsr);if(st.vm<hi+0.1)st.vm=+(hi+0.1).toFixed(2);show();save();};
 for(const k of['rev','swap','invL','invR']){$(k).checked=!!st[k];$(k).onchange=e=>{st[k]=e.target.checked;save();stopAll();};}
 show();
 function estop(){l=0;r=0;cal=0;if(ws&&ws.readyState===1)ws.send('X');stopAll();}
@@ -316,7 +326,7 @@ connect();
 function send(){
  if(!ws||ws.readyState!==1)return;
  if(ws.bufferedAmount>256)return;   // link is congested: skip, don't pile up
- ws.send(`C ${l.toFixed(3)} ${r.toFixed(3)} ${st.vs} ${st.vm} ${st.rt} ${brk} ${cal} ${st.rev?1:0} ${st.vsr}`);
+ ws.send(`C ${l.toFixed(3)} ${r.toFixed(3)} ${st.vs} ${st.vm} ${st.rt} ${brk} ${cal} ${st.rev?1:0} ${st.vsr} ${st.mx/100}`);
 }
 setInterval(send,100);
 setInterval(()=>{const ok=Date.now()-lastRx<700;$('link').textContent=ok?'connected':'NO LINK';$('link').style.color=ok?'#6d6':'#f55';},250);
@@ -356,9 +366,11 @@ void onWsCommand(AsyncWebSocketClient *c, char *msg) {
   float l, r, vs, vm, rt, vsr; int b, cal, rev;
   int n = sscanf(msg, "C %f %f %f %f %f %d %d %d %f", &l, &r, &vs, &vm, &rt, &b, &cal, &rev, &vsr);
   if (n < 8) return;
+  float cap = 0.35f;
   if (n < 9) vsr = vs;
-  L.target = constrain(l, -1.0f, 1.0f);
-  R.target = constrain(r, -1.0f, 1.0f);
+  if (sscanf(msg, "C %*f %*f %*f %*f %*f %*d %*d %*d %*f %f", &cap) == 1) maxFrac = constrain(cap, 0.05f, 1.0f);
+  L.target = constrain(l, -maxFrac, maxFrac);
+  R.target = constrain(r, -maxFrac, maxFrac);
   if (!rev) { L.target = max(L.target, 0.0f); R.target = max(R.target, 0.0f); }
   vStart = constrain(vs, 0.5f, 2.8f);
   vStartR = constrain(vsr, 0.5f, 2.8f);
@@ -509,11 +521,27 @@ void setup() {
     Serial.println("Home Wi-Fi not found yet - keeps trying in the background.");
   }
 
+  trace = (Tr *)calloc(TRN, sizeof(Tr));
   ws.onEvent(onWsEvent);
   server.addHandler(&ws);
   server.on("/", HTTP_GET, [](AsyncWebServerRequest *r) { r->send(200, "text/html", PAGE); });
   server.on("/fw", HTTP_GET, handleFw);
   server.on("/info", HTTP_GET, handleInfo);
+  server.on("/trace.csv", HTTP_GET, [](AsyncWebServerRequest *r) {
+    String out; out.reserve(trCount * 52 + 200);
+    out = "t_s,target_L,target_R,speed_L,speed_R,volt_L,volt_R,rev_L,rev_R,ms_since_cmd,link\n";
+    char line[96];
+    for (int i = 0; i < trCount; i++) {
+      Tr &e = trace[(trHead - trCount + i + TRN) % TRN];
+      snprintf(line, sizeof line, "%.1f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d,%u,%u\n", e.ms / 1000.0f,
+               e.tL / 1000.0f, e.tR / 1000.0f, e.mL / 1000.0f, e.mR / 1000.0f, e.vL / 1000.0f, e.vR / 1000.0f,
+               e.dL < 0, e.dR < 0, e.gap, e.link);
+      out += line;
+    }
+    AsyncWebServerResponse *res = r->beginResponse(200, "text/csv", out);
+    res->addHeader("Content-Disposition", "attachment; filename=eksi6-trace.csv");
+    r->send(res);
+  });
   server.on("/log", HTTP_GET, [](AsyncWebServerRequest *r) {
     String out = "eksi6 event log (seconds since start)\n";
     for (int i = 0; i < evCount; i++) { Ev &e = evLog[(evHead - evCount + i + 24) % 24]; out += String(e.t) + " s  " + e.msg + "\n"; }
@@ -637,6 +665,15 @@ void loop() {
   if (calMode) calV = min(calV + CAL_RATE * dt, 2.8f);
   updateSide(L, dt, now);
   updateSide(R, dt, now);
+  static uint32_t lastTr = 0;
+  if (trace && now - lastTr >= 100) {
+    lastTr = now;
+    Tr &e = trace[trHead];
+    e.ms = now; e.tL = L.target * 1000; e.tR = R.target * 1000; e.mL = L.mag * 1000 * L.dir; e.mR = R.mag * 1000 * R.dir;
+    e.vL = L.volts * 1000; e.vR = R.volts * 1000; e.dL = L.dir; e.dR = R.dir;
+    uint32_t g = now - lastBeat; e.gap = g > 65000 ? 65000 : g; e.link = timedOut ? 0 : 1;
+    trHead = (trHead + 1) % TRN; if (trCount < TRN) trCount++;
+  }
   digitalWrite(PIN_BRAKE, brake ? HIGH : LOW);
 
   if (now - lastPrint > 500) {
