@@ -164,6 +164,91 @@ void setDirPin(int pin, bool reverse) {
   }
 }
 
+// ================= HOTRC DS-600 receiver (F-06A) on the LEFT screw strip =================
+// CH1 steering wheel -> screw P0  (= GPIO16)      CH3 ARM switch   -> screw P17 (= GPIO18)
+// CH2 trigger        -> screw P4  (= GPIO17)      CH4 speed switch -> screw P5  (= GPIO19)
+// Receiver power: + to the 5V screw (right strip, top), - to a GND screw.
+// Measured on Vik's DS-600: CH1 1031..2031 (centre ~1531), CH2 1080..2080 (rest ~1550),
+// CH3 1000 = off / 2000 = ARMED, CH4 ~2000 = TURTLE / ~1000 = RABBIT.
+const int RC_PIN[4] = {16, 17, 18, 19};
+const float KMH_TURTLE = 1.0f, KMH_RABBIT = 3.0f;   // top speed of each mode (needs the km/h calibration)
+const bool RC_INVERT_STEER = false, RC_INVERT_THR = false;   // flip if the wheel/trigger work the wrong way
+const float RC_DEADBAND = 0.08f;
+volatile uint32_t rcRise[4] = {0}, rcWidth[4] = {1500, 1500, 1000, 1000}, rcLast[4] = {0};
+static inline void IRAM_ATTR rcEdge(int i) {
+  uint32_t t = micros();
+  if (digitalRead(RC_PIN[i])) rcRise[i] = t;
+  else { uint32_t w = t - rcRise[i]; if (w > 800 && w < 2300) { rcWidth[i] = w; rcLast[i] = millis(); } }
+}
+void IRAM_ATTR rcIsr0() { rcEdge(0); }
+void IRAM_ATTR rcIsr1() { rcEdge(1); }
+void IRAM_ATTR rcIsr2() { rcEdge(2); }
+void IRAM_ATTR rcIsr3() { rcEdge(3); }
+
+float kmhPerVolt = 9.6f;    // speed gained per volt above the start voltage (estimate; calibrate on the page)
+float rcCentre1 = 1500, rcCentre2 = 1500;
+bool rcCentred = false, rcArmed = false, rcSignal = false, rcRabbit = false;
+volatile bool rcDriving = false;   // the remote is moving the robot -> web commands are ignored
+float rcTop = 0;                   // voltage at full trigger in the current mode
+uint32_t rcIdleSince = 0;
+
+float rcNorm(uint32_t w, float centre) {
+  float v = ((int)w - centre) / 500.0f;
+  if (fabsf(v) < RC_DEADBAND) return 0;
+  v = (v > 0) ? (v - RC_DEADBAND) / (1 - RC_DEADBAND) : (v + RC_DEADBAND) / (1 - RC_DEADBAND);
+  return constrain(v, -1.0f, 1.0f);
+}
+
+void rcUpdate(uint32_t now) {
+  bool sig = (now - rcLast[0] < 150) && (now - rcLast[1] < 150) && (now - rcLast[2] < 150);
+  if (sig != rcSignal) { rcSignal = sig; logEvent(sig ? "RC signal OK" : "RC signal LOST"); }
+  if (!sig) { rcArmed = false; if (rcDriving) { rcDriving = false; L.target = R.target = 0; } return; }
+  static int n = 0; static uint32_t s1 = 0, s2 = 0;
+  if (!rcCentred) {                                  // learn centres: transmitter on, wheel + trigger released
+    s1 += rcWidth[0]; s2 += rcWidth[1];
+    if (++n >= 50) { float c1 = s1 / 50.0f, c2 = s2 / 50.0f;
+      if (c1 > 1400 && c1 < 1650) rcCentre1 = c1; if (c2 > 1400 && c2 < 1650) rcCentre2 = c2;
+      rcCentred = true; logEvent("RC centres %d / %d", (int)rcCentre1, (int)rcCentre2); }
+    return;
+  }
+  float steer = rcNorm(rcWidth[0], rcCentre1), thr = rcNorm(rcWidth[1], rcCentre2);
+  if (RC_INVERT_STEER) steer = -steer;
+  if (RC_INVERT_THR) thr = -thr;
+  bool armSw = rcWidth[2] > 1700;
+  if (!armSw && rcArmed) { rcArmed = false; logEvent("RC disarmed"); }
+  if (armSw && !rcArmed && thr == 0 && steer == 0) { rcArmed = true; logEvent("RC armed"); }
+  rcRabbit = (now - rcLast[3] < 150) && rcWidth[3] < 1300;
+  float vS = max(vStart, vStartR);
+  rcTop = constrain(vS + (rcRabbit ? KMH_RABBIT : KMH_TURTLE) / max(kmhPerVolt, 1.0f), vS + 0.05f, V_MAX);
+  bool active = rcArmed && (thr != 0 || steer != 0);
+  if (active) rcIdleSince = 0; else if (!rcIdleSince) rcIdleSince = now;
+  bool driving = rcArmed && (active || (rcIdleSince && now - rcIdleSince < 1000));
+  if (!driving) { if (rcDriving) { rcDriving = false; L.target = R.target = 0; } return; }
+  rcDriving = true;
+  float l, r;
+  if (thr == 0) { l = steer; r = -steer; }                         // wheel only: turn on the spot
+  else { l = thr + 0.6f * steer * fabsf(thr); r = thr - 0.6f * steer * fabsf(thr);   // arc
+         float m = max(1.0f, max(fabsf(l), fabsf(r))); l /= m; r /= m; }
+  L.target = l; R.target = r;
+  lastBeat = now;                                                  // remote counts as a live controller
+}
+
+// ---- settings kept in flash, so the remote works with the same tuning without a page ----
+bool cfgDirty = false; uint32_t cfgChanged = 0;
+void loadCfg() {
+  vStart = prefs.getFloat("vs", 1.60f); vStartR = prefs.getFloat("vsr", vStart);
+  vMax = prefs.getFloat("vm", 1.85f); rampSec = prefs.getFloat("rt", 15.0f);
+  kmhPerVolt = prefs.getFloat("kpv", 9.6f); maxFrac = prefs.getFloat("mx", 0.35f);
+}
+void saveCfgIfNeeded(uint32_t now) {
+  if (!cfgDirty || now - cfgChanged < 5000) return;
+  cfgDirty = false;
+  prefs.putFloat("vs", vStart); prefs.putFloat("vsr", vStartR); prefs.putFloat("vm", vMax);
+  prefs.putFloat("rt", rampSec); prefs.putFloat("kpv", kmhPerVolt); prefs.putFloat("mx", maxFrac);
+  logEvent("settings saved");
+}
+void setCfg(float &var, float v) { if (fabsf(var - v) > 0.0005f) { var = v; cfgDirty = true; cfgChanged = millis(); } }
+
 void updateSide(Side &s, float dt, uint32_t now) {
   float t = timedOut ? 0 : s.target;
   int want = (t > 0.001f) ? 1 : (t < -0.001f ? -1 : 0);
@@ -184,7 +269,8 @@ void updateSide(Side &s, float dt, uint32_t now) {
   setDirPin(s.dirPin, s.dir < 0);
   float vS = (&s == &R) ? vStartR : vStart;   // each side has its own start voltage
   float vPre = max(0.5f, vS - SOFT_START_V);
-  s.volts = (s.mag < 0.0005f) ? 0 : vPre + s.mag * (vMax - vPre);
+  float top = rcDriving ? rcTop : vMax;
+  s.volts = (s.mag < 0.0005f) ? 0 : vPre + s.mag * (top - vPre);
   if (calMode && !timedOut) s.volts = ((calMode == 1) == (&s == &L)) ? calV : 0;
   dacWrite(s.spdPin, (int)(constrain(s.volts, 0.0f, V_MAX) / 3.3f * 255.0f + 0.5f));
 }
@@ -260,7 +346,7 @@ input[type=range]{width:100%}
 </div>
 
 <div class="card">
- <b>Tuning</b> &nbsp;<a href="/trace.csv" style="color:#ff8a1f">Download last 90 s (trace for Claude)</a>
+ <b>Tuning</b> &nbsp;<button id="kmh" style="font-size:14px;padding:6px 10px">km/h check</button> <span class="small" id="kpvv"></span> &nbsp;<a href="/trace.csv" style="color:#ff8a1f">Download last 90 s (trace for Claude)</a>
  <label>Start voltage LEFT (1·2·3): <b id="vsv"></b> V<input type="range" id="vs" min="0.8" max="2.5" step="0.02"></label>
  <label>Start voltage RIGHT (4·5·6): <b id="vsrv"></b> V<input type="range" id="vsr" min="0.8" max="2.5" step="0.02"></label>
  <label>Voltage at 100 % speed: <b id="vmv"></b> V<input type="range" id="vm" min="1.0" max="3.2" step="0.05"></label>
@@ -289,12 +375,13 @@ input[type=range]{width:100%}
 
 <script>
 const $=id=>document.getElementById(id);
-let st={vs:1.60,vsr:1.60,vm:1.85,rt:15,sp:15,tp:35,bal:0,mx:35,rev:true,swap:false,invL:false,invR:false};
+let st={vs:1.60,vsr:1.60,vm:1.85,rt:15,sp:15,tp:35,bal:0,mx:35,kpv:9.6,rev:true,swap:false,invL:false,invR:false};
 try{Object.assign(st,JSON.parse(localStorage.getItem('eksi6v4')||'{}'));}catch(e){}
-if(st.mx===undefined)st.mx=35;if(st.vsr===undefined)st.vsr=st.vs;if(st.tp===undefined)st.tp=45;if(st.bal===undefined)st.bal=0;
+if(st.mx===undefined)st.mx=35;if(st.kpv===undefined)st.kpv=9.6;if(st.vsr===undefined)st.vsr=st.vs;if(st.tp===undefined)st.tp=45;if(st.bal===undefined)st.bal=0;
 let l=0,r=0,brk=0,cal=0,lastCalV=0;
 function save(){try{localStorage.setItem('eksi6v4',JSON.stringify(st));}catch(e){}}
 function show(){for(const k of['vs','vsr','vm','rt','sp','tp','bal','mx']){$(k).value=st[k];}
+ $('kpvv').textContent=(+st.kpv).toFixed(1)+' km/h per volt';
  $('mxv').textContent=st.mx;
  $('vsrv').textContent=(+st.vsr).toFixed(2);$('tpv').textContent=st.tp;$('balv').textContent=(st.bal>0?'+':'')+st.bal+' %';
  $('vsv').textContent=(+st.vs).toFixed(2);$('vmv').textContent=(+st.vm).toFixed(2);$('rtv').textContent=st.rt;$('spv').textContent=st.sp;}
@@ -313,10 +400,10 @@ for(const [id,mode,key] of [['cal',1,'vs'],['calr',2,'vsr']]){const cb=$(id);
  const cup=()=>{if(cal!==mode)return;cal=0;cb.classList.remove('on');if(lastCalV>0.9){st[key]=+Math.max(0.8,lastCalV-0.04).toFixed(2);const hi=Math.max(st.vs,st.vsr);if(st.vm<hi+0.1)st.vm=+(hi+0.3).toFixed(2);show();save();}send();};
  cb.onpointerup=cup;cb.onpointercancel=cup;}
 $('bk').onclick=()=>{brk=brk?0:1;$('bk').classList.toggle('on',!!brk);send();};
-let ws=null,lastRx=0,viewOnly=false;
+let ws=null,lastRx=0,viewOnly=false,rcOn=false;
 function connect(){
  try{ws=new WebSocket('ws://'+location.host+'/ws');}catch(e){setTimeout(connect,1000);return;}
- ws.onmessage=e=>{const a=e.data.split(' ');if(a[0]!=='S')return;lastRx=Date.now();viewOnly=(a[5]==='V');
+ ws.onmessage=e=>{const a=e.data.split(' ');if(a[0]!=='S')return;lastRx=Date.now();viewOnly=(a[5]==='V');rcOn=(a[5]==='RC');
   const lv=+a[1],rv=+a[2];$('ol').textContent=(+a[3]<0?'R ':'')+lv.toFixed(2)+' V';$('or').textContent=(+a[4]<0?'R ':'')+rv.toFixed(2)+' V';
   if(cal)lastCalV=(cal===2?rv:lv);
   $('pl').textContent='reverse pin (screw GND#2): '+(+a[3]<0?'ON 3.3 V':'off 0 V');$('pr').textContent='reverse pin (screw P13): '+(+a[4]<0?'ON 3.3 V':'off 0 V');};
@@ -328,10 +415,10 @@ function send(){
  if(document.hidden)return;   // a tab in the background sends nothing at all
  if(!ws||ws.readyState!==1)return;
  if(ws.bufferedAmount>256)return;   // link is congested: skip, don't pile up
- ws.send(`C ${l.toFixed(3)} ${r.toFixed(3)} ${st.vs} ${st.vm} ${st.rt} ${brk} ${cal} ${st.rev?1:0} ${st.vsr} ${st.mx/100}`);
+ ws.send(`C ${l.toFixed(3)} ${r.toFixed(3)} ${st.vs} ${st.vm} ${st.rt} ${brk} ${cal} ${st.rev?1:0} ${st.vsr} ${st.mx/100} ${st.kpv}`);
 }
 setInterval(send,100);
-setInterval(()=>{const ok=Date.now()-lastRx<700;$('link').textContent=!ok?'NO LINK':(viewOnly?'WAIT - another page is driving right now':'connected');$('link').style.color=!ok?'#f55':(viewOnly?'#fc3':'#6d6');},250);
+setInterval(()=>{const ok=Date.now()-lastRx<700;$('link').textContent=!ok?'NO LINK':(rcOn?'REMOTE (HOTRC) is driving':(viewOnly?'WAIT - another page is driving right now':'connected'));$('link').style.color=!ok?'#f55':((viewOnly||rcOn)?'#fc3':'#6d6');},250);
 async function fw(){try{const j=await(await fetch('/fw',{cache:'no-store'})).json();$('fwv').textContent='build '+j.cur+(j.busy?' - updating...':'');return j;}catch(e){}}
 fw();
 async function sys(){try{const j=await(await fetch('/info',{cache:'no-store'})).json();
@@ -340,7 +427,7 @@ async function sys(){try{const j=await(await fetch('/info',{cache:'no-store'})).
   ['Uptime',h+'h '+m+'m '+s2+'s'],['CPU',j.chip+' rev '+j.rev+', '+j.cores+' cores @ '+j.mhz+' MHz'],
   ['CPU temperature',j.temp.toFixed(1)+' °C'],['Free RAM',(j.heap/1024).toFixed(1)+' kB of '+(j.heapSize/1024).toFixed(0)+' kB (lowest '+(j.heapMin/1024).toFixed(1)+' kB)'],
   ['Flash',(j.flash/1048576).toFixed(0)+' MB, firmware '+(j.sketch/1024).toFixed(0)+' kB, room for update '+(j.sketchFree/1024).toFixed(0)+' kB'],
-  ['Last reset',j.reset+' (boot #'+j.boots+')'],['Event log','<a href="/log" style="color:#ff8a1f">open</a>'],['Link',(j.lto?'<b style="color:#f88">':'')+j.lto+' timeouts'+(j.lto?'</b>':'')+', slowest '+j.gap+' ms, Wi-Fi drops '+j.drops],['Build',j.build]];
+  ['Remote (HOTRC)',j.rc+' &nbsp;<span style="color:#888">CH '+j.ch.join(' / ')+'</span>'],['Last reset',j.reset+' (boot #'+j.boots+')'],['Event log','<a href="/log" style="color:#ff8a1f">open</a>'],['Link',(j.lto?'<b style="color:#f88">':'')+j.lto+' timeouts'+(j.lto?'</b>':'')+', slowest '+j.gap+' ms, Wi-Fi drops '+j.drops],['Build',j.build]];
  $('sys').innerHTML=rows.map(r=>'<tr><td style="padding:2px 8px 2px 0;color:#aaa">'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
 }catch(e){}}
 sys();setInterval(sys,3000);
@@ -356,6 +443,12 @@ $('upd').onclick=async()=>{if(!confirm('Motors will stop. Download and install t
  $('fwmsg').textContent='Downloading and installing... the page reloads itself in about 60 s. Do not switch the ESP off.';
  let t=0;const iv=setInterval(async()=>{t++;try{const r=await fetch('/fw',{cache:'no-store'});if(r.ok&&t>8){const j=await r.json();if(!j.busy){clearInterval(iv);location.reload();}}}catch(e){}
   if(t>60){clearInterval(iv);$('fwmsg').textContent='Taking long - reload the page by hand.';}},2000);};
+$('kmh').onclick=()=>{const v=parseFloat($('ol').textContent.replace('R ',''));
+ const volts=parseFloat(prompt('LEFT voltage shown while the wheels turned steadily (V):', v>0?v.toFixed(2):''));
+ const turns=parseFloat(prompt('Wheel turns counted in 10 seconds at that voltage:',''));
+ if(!(volts>st.vs)||!(turns>0)){alert('Not saved: voltage must be above the start voltage and turns above 0.');return;}
+ const kmh=turns/10*0.518*3.6; st.kpv=+(kmh/(volts-st.vs)).toFixed(2); save(); show();
+ alert('That is '+kmh.toFixed(2)+' km/h. Saved: '+st.kpv+' km/h per volt. The remote now limits turtle to 1 km/h and rabbit to 3 km/h.');};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){l=0;r=0;cal=0;try{if(ws&&ws.readyState===1)ws.send('X');}catch(e){}stopAll();}});
 </script></body></html>)HTML";
 
@@ -372,14 +465,16 @@ void onWsCommand(AsyncWebSocketClient *c, char *msg) {
   float l, r, vs, vm, rt, vsr; int b, cal, rev;
   int n = sscanf(msg, "C %f %f %f %f %f %d %d %d %f", &l, &r, &vs, &vm, &rt, &b, &cal, &rev, &vsr);
   if (n < 8) return;
-  float cap = 0.35f;
+  float cap = maxFrac, kpv = kmhPerVolt;
   if (n < 9) vsr = vs;
-  if (sscanf(msg, "C %*f %*f %*f %*f %*f %*d %*d %*d %*f %f", &cap) == 1) maxFrac = constrain(cap, 0.05f, 1.0f);
+  sscanf(msg, "C %*f %*f %*f %*f %*f %*d %*d %*d %*f %f %f", &cap, &kpv);
+  setCfg(maxFrac, constrain(cap, 0.05f, 1.0f));
+  setCfg(kmhPerVolt, constrain(kpv, 1.0f, 40.0f));
   uint32_t nowMs = millis();
   bool moving = fabsf(l) > 0.001f || fabsf(r) > 0.001f || cal;
   bool driverAlive = driverId && nowMs - driverSeen < HEARTBEAT_TIMEOUT_MS;
-  if (driverAlive && driverMoving && c->id() != driverId) {   // another page is moving the robot right now: ignore
-    char o[48]; snprintf(o, sizeof o, "S %.2f %.2f %d %d V", L.volts, R.volts, L.dir, R.dir);
+  if (rcDriving || (driverAlive && driverMoving && c->id() != driverId)) {   // remote or another page is driving: ignore
+    char o[48]; snprintf(o, sizeof o, "S %.2f %.2f %d %d %s", L.volts, R.volts, L.dir, R.dir, rcDriving ? "RC" : "V");
     if (c->canSend()) c->text(o);
     return;
   }
@@ -389,10 +484,10 @@ void onWsCommand(AsyncWebSocketClient *c, char *msg) {
   L.target = constrain(l, -maxFrac, maxFrac);
   R.target = constrain(r, -maxFrac, maxFrac);
   if (!rev) { L.target = max(L.target, 0.0f); R.target = max(R.target, 0.0f); }
-  vStart = constrain(vs, 0.5f, 2.8f);
-  vStartR = constrain(vsr, 0.5f, 2.8f);
-  vMax = constrain(vm, max(vStart, vStartR), V_MAX);
-  rampSec = constrain(rt, 2.0f, 30.0f);
+  setCfg(vStart, constrain(vs, 0.5f, 2.8f));
+  setCfg(vStartR, constrain(vsr, 0.5f, 2.8f));
+  setCfg(vMax, constrain(vm, max(vStart, vStartR), V_MAX));
+  setCfg(rampSec, constrain(rt, 2.0f, 30.0f));
   brake = b == 1;
   if (cal && !calMode) calV = CAL_V0;
   calMode = (cal == 1 || cal == 2) ? cal : 0;
@@ -441,12 +536,15 @@ void handleInfo(AsyncWebServerRequest *req) {
     "\"chip\":\"%s\",\"rev\":%d,\"cores\":%d,\"mhz\":%lu,\"temp\":%.1f,"
     "\"heap\":%lu,\"heapSize\":%lu,\"heapMin\":%lu,"
     "\"flash\":%lu,\"sketch\":%lu,\"sketchFree\":%lu,\"reset\":\"%s\",\"build\":%d,"
-    "\"lto\":%lu,\"gap\":%lu,\"drops\":%lu,\"boots\":%lu}",
+    "\"lto\":%lu,\"gap\":%lu,\"drops\":%lu,\"boots\":%lu,"
+    "\"rc\":\"%s\",\"ch\":[%lu,%lu,%lu,%lu],\"kpv\":%.2f}",
     ip.c_str(), ssid.c_str(), ap ? 0 : WiFi.RSSI(), WiFi.macAddress().c_str(), millis() / 1000,
     ESP.getChipModel(), ESP.getChipRevision(), ESP.getChipCores(), (unsigned long)ESP.getCpuFreqMHz(), temperatureRead(),
     (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getHeapSize(), (unsigned long)ESP.getMinFreeHeap(),
     (unsigned long)ESP.getFlashChipSize(), (unsigned long)ESP.getSketchSize(), (unsigned long)ESP.getFreeSketchSpace(),
-    resetName(), FW_BUILD, (unsigned long)linkTimeouts, (unsigned long)maxGapMs, (unsigned long)wifiDrops, (unsigned long)bootCount);
+    resetName(), FW_BUILD, (unsigned long)linkTimeouts, (unsigned long)maxGapMs, (unsigned long)wifiDrops, (unsigned long)bootCount,
+    !rcSignal ? "no signal" : (!rcArmed ? "signal, not armed" : (rcDriving ? (rcRabbit ? "DRIVING (rabbit 3 km/h)" : "DRIVING (turtle 1 km/h)") : (rcRabbit ? "armed, rabbit 3 km/h" : "armed, turtle 1 km/h"))),
+    (unsigned long)rcWidth[0], (unsigned long)rcWidth[1], (unsigned long)rcWidth[2], (unsigned long)rcWidth[3], kmhPerVolt);
   req->send(200, "application/json", buf);
 }
 
@@ -503,6 +601,12 @@ void setup() {
   delay(500);
 
   prefs.begin("eksi6", false);
+  loadCfg();
+  for (int i = 0; i < 4; i++) pinMode(RC_PIN[i], INPUT);
+  attachInterrupt(digitalPinToInterrupt(RC_PIN[0]), rcIsr0, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(RC_PIN[1]), rcIsr1, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(RC_PIN[2]), rcIsr2, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(RC_PIN[3]), rcIsr3, CHANGE);
   bootCount = prefs.getUInt("boots", 0) + 1; prefs.putUInt("boots", bootCount);
   Serial.printf("\n\neksi6 Wi-Fi bench test - build %d\n", FW_BUILD);
   if (prefs.getString("pass", "").length() == 0 && prefs.getString("ssid", "").length() == 0) {
@@ -691,6 +795,8 @@ void loop() {
   sendTelemetry(now);
   if (timedOut) calMode = 0;
   if (calMode) calV = min(calV + CAL_RATE * dt, 2.8f);
+  rcUpdate(now);
+  saveCfgIfNeeded(now);
   updateSide(L, dt, now);
   updateSide(R, dt, now);
   static uint32_t lastTr = 0;
