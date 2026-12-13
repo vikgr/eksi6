@@ -250,9 +250,7 @@ void rcUpdate(uint32_t now) {
   else { l = thr + 0.6f * steer * fabsf(thr); r = thr - 0.6f * steer * fabsf(thr);   // arc
          float m = max(1.0f, max(fabsf(l), fabsf(r))); l /= m; r /= m; }
   // any trigger past the deadband starts at the start voltage (not below it), so both sides really turn
-  float vPre = max(0.5f, vS - SOFT_START_V), fl = constrain((vS - vPre) / max(rcTop - vPre, 0.05f), 0.0f, 0.9f);
-  auto lift = [&](float x) { return x == 0 ? 0.0f : copysignf(fl + (1 - fl) * fabsf(x), x); };
-  L.target = lift(l); R.target = lift(r);
+  L.target = l; R.target = r;
   lastBeat = now;                                                  // remote counts as a live controller
 }
 
@@ -293,7 +291,12 @@ void updateSide(Side &s, float dt, uint32_t now) {
   float vS = (&s == &R) ? vStartR : vStart;   // each side has its own start voltage
   float vPre = max(0.5f, vS - SOFT_START_V);
   float top = rcDriving ? rcTop : vMax;
-  s.volts = (s.mag < 0.0005f) ? 0 : vPre + s.mag * (top - vPre);
+  // any speed above zero sits AT or above the start voltage; only the first 3 % of the ramp eases up from vPre
+  const float SOFT_ZONE = 0.03f;
+  float vRun = vS + s.mag * (top - vS);
+  if (s.mag < 0.0005f) s.volts = 0;
+  else if (s.mag < SOFT_ZONE) s.volts = vPre + (s.mag / SOFT_ZONE) * (vS + SOFT_ZONE * (top - vS) - vPre);
+  else s.volts = vRun;
   if (calMode && !timedOut) s.volts = ((calMode == 1) == (&s == &L)) ? calV : 0;
   dacWrite(s.spdPin, (int)(constrain(s.volts, 0.0f, V_MAX) / 3.3f * 255.0f + 0.5f));
 }
