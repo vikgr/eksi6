@@ -325,12 +325,13 @@ function connect(){
 }
 connect();
 function send(){
+ if(document.hidden)return;   // a tab in the background sends nothing at all
  if(!ws||ws.readyState!==1)return;
  if(ws.bufferedAmount>256)return;   // link is congested: skip, don't pile up
  ws.send(`C ${l.toFixed(3)} ${r.toFixed(3)} ${st.vs} ${st.vm} ${st.rt} ${brk} ${cal} ${st.rev?1:0} ${st.vsr} ${st.mx/100}`);
 }
 setInterval(send,100);
-setInterval(()=>{const ok=Date.now()-lastRx<700;$('link').textContent=!ok?'NO LINK':(viewOnly?'VIEW ONLY - another page is driving':'connected');$('link').style.color=!ok?'#f55':(viewOnly?'#fc3':'#6d6');},250);
+setInterval(()=>{const ok=Date.now()-lastRx<700;$('link').textContent=!ok?'NO LINK':(viewOnly?'WAIT - another page is driving right now':'connected');$('link').style.color=!ok?'#f55':(viewOnly?'#fc3':'#6d6');},250);
 async function fw(){try{const j=await(await fetch('/fw',{cache:'no-store'})).json();$('fwv').textContent='build '+j.cur+(j.busy?' - updating...':'');return j;}catch(e){}}
 fw();
 async function sys(){try{const j=await(await fetch('/info',{cache:'no-store'})).json();
@@ -355,12 +356,12 @@ $('upd').onclick=async()=>{if(!confirm('Motors will stop. Download and install t
  $('fwmsg').textContent='Downloading and installing... the page reloads itself in about 60 s. Do not switch the ESP off.';
  let t=0;const iv=setInterval(async()=>{t++;try{const r=await fetch('/fw',{cache:'no-store'});if(r.ok&&t>8){const j=await r.json();if(!j.busy){clearInterval(iv);location.reload();}}}catch(e){}
   if(t>60){clearInterval(iv);$('fwmsg').textContent='Taking long - reload the page by hand.';}},2000);};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){l=0;r=0;cal=0;try{if(ws&&ws.readyState===1)ws.send('X');}catch(e){}stopAll();}});
 </script></body></html>)HTML";
 
 // WebSocket command: "C l r vs vm rt brake cal rev"  -> reply "S lV rV dirL dirR"
-// Only one page drives at a time: the page that last asked for movement owns the controls.
-// Other pages may watch; their idle "stop" messages are ignored. STOP (X) from ANY page always works.
+// While one page is MOVING the robot, other pages are ignored (their idle "stand still" messages used to
+// interfere). As soon as nobody moves, any page can drive. STOP (X) from ANY page always works.
 volatile uint32_t driverId = 0, driverSeen = 0;
 volatile bool driverMoving = false;   // a page that is standing still can be taken over by one that wants to move
 void onWsCommand(AsyncWebSocketClient *c, char *msg) {
@@ -377,7 +378,7 @@ void onWsCommand(AsyncWebSocketClient *c, char *msg) {
   uint32_t nowMs = millis();
   bool moving = fabsf(l) > 0.001f || fabsf(r) > 0.001f || cal;
   bool driverAlive = driverId && nowMs - driverSeen < HEARTBEAT_TIMEOUT_MS;
-  if (driverAlive && c->id() != driverId && !(moving && !driverMoving)) {   // another page is driving: ignore
+  if (driverAlive && driverMoving && c->id() != driverId) {   // another page is moving the robot right now: ignore
     char o[48]; snprintf(o, sizeof o, "S %.2f %.2f %d %d V", L.volts, R.volts, L.dir, R.dir);
     if (c->canSend()) c->text(o);
     return;
