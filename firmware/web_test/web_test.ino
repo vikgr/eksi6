@@ -178,7 +178,7 @@ volatile uint32_t rcRise[4] = {0}, rcWidth[4] = {1500, 1500, 1000, 1000}, rcLast
 static inline void IRAM_ATTR rcEdge(int i) {
   uint32_t t = micros();
   if (digitalRead(RC_PIN[i])) rcRise[i] = t;
-  else { uint32_t w = t - rcRise[i]; if (w > 800 && w < 2300) { rcWidth[i] = w; rcLast[i] = millis(); } }
+  else { uint32_t w = t - rcRise[i]; if (w > 600 && w < 2500) { rcWidth[i] = w; rcLast[i] = millis(); } }
 }
 void IRAM_ATTR rcIsr0() { rcEdge(0); }
 void IRAM_ATTR rcIsr1() { rcEdge(1); }
@@ -200,7 +200,7 @@ float rcNorm(uint32_t w, float centre) {
 }
 
 void rcUpdate(uint32_t now) {
-  bool sig = (now - rcLast[0] < 150) && (now - rcLast[1] < 150) && (now - rcLast[2] < 150);
+  bool sig = (now - rcLast[0] < 400) && (now - rcLast[1] < 400);   // wheel + trigger alive (CH3 stale = disarmed)
   if (sig != rcSignal) { rcSignal = sig; logEvent(sig ? "RC signal OK" : "RC signal LOST"); }
   if (!sig) { rcArmed = false; if (rcDriving) { rcDriving = false; L.target = R.target = 0; } return; }
   static int n = 0; static uint32_t s1 = 0, s2 = 0;
@@ -214,10 +214,10 @@ void rcUpdate(uint32_t now) {
   float steer = rcNorm(rcWidth[0], rcCentre1), thr = rcNorm(rcWidth[1], rcCentre2);
   if (RC_INVERT_STEER) steer = -steer;
   if (RC_INVERT_THR) thr = -thr;
-  bool armSw = rcWidth[2] > 1700;
+  bool armSw = (now - rcLast[2] < 400) && rcWidth[2] > 1700;
   if (!armSw && rcArmed) { rcArmed = false; logEvent("RC disarmed"); }
   if (armSw && !rcArmed && thr == 0 && steer == 0) { rcArmed = true; logEvent("RC armed"); }
-  rcRabbit = (now - rcLast[3] < 150) && rcWidth[3] < 1300;
+  rcRabbit = (now - rcLast[3] < 400) && rcWidth[3] < 1300;
   float vS = max(vStart, vStartR);
   rcTop = constrain(vS + (rcRabbit ? KMH_RABBIT : KMH_TURTLE) / max(kmhPerVolt, 1.0f), vS + 0.05f, V_MAX);
   bool active = rcArmed && (thr != 0 || steer != 0);
