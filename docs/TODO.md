@@ -62,3 +62,11 @@
 - [x] Controller wiring mapped from the manual; brake line in firmware (D23)
 - [x] Wheel 165 mm, frame 830 mm, as-built layout
 - [x] Firmware compiles (esp32 + s3), PlatformIO project + GitHub Actions build
+
+## HOTRC remote on web firmware (build 23, 2026-12-13)
+- [x] Receiver input on left strip: CH1→P0, CH2→P4, CH3→P17, CH4→P5, + → 5V, − → SD0 (docs/10-hotrc-remote.md)
+- [x] Turtle 1 km/h / rabbit 3 km/h, ARM on CH3, failsafe on signal loss, remote has priority over the page
+- [x] Page settings saved in ESP flash
+- [ ] Wire receiver, test with wheels in the air, check wheel/trigger direction
+- [ ] Do the km/h check (count wheel turns in 10 s)
+- [ ] Later: speed feedback from the controllers' speed-pulse wire for real km/h
