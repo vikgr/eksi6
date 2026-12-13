@@ -32,6 +32,7 @@
 #include <HTTPUpdate.h>
 #include <WiFiUdp.h>
 #include <esp_task_wdt.h>
+#include <memory>
 
 // Build number, set by GitHub Actions (PLATFORMIO_BUILD_FLAGS=-DFW_BUILD=<run number>). 0 = built on a laptop.
 #ifndef FW_BUILD
@@ -542,18 +543,29 @@ void setup() {
   server.on("/", HTTP_GET, [](AsyncWebServerRequest *r) { r->send(200, "text/html", PAGE); });
   server.on("/fw", HTTP_GET, handleFw);
   server.on("/info", HTTP_GET, handleInfo);
+  // Streamed in small chunks: no big memory block needed (a 45 kB String failed on a fragmented heap)
   server.on("/trace.csv", HTTP_GET, [](AsyncWebServerRequest *r) {
-    String out; out.reserve(trCount * 52 + 200);
-    out = "t_s,target_L,target_R,speed_L,speed_R,volt_L,volt_R,rev_L,rev_R,ms_since_cmd,link\n";
-    char line[96];
-    for (int i = 0; i < trCount; i++) {
-      Tr &e = trace[(trHead - trCount + i + TRN) % TRN];
-      snprintf(line, sizeof line, "%.1f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d,%u,%u\n", e.ms / 1000.0f,
-               e.tL / 1000.0f, e.tR / 1000.0f, e.mL / 1000.0f, e.mR / 1000.0f, e.vL / 1000.0f, e.vR / 1000.0f,
-               e.dL < 0, e.dR < 0, e.gap, e.link);
-      out += line;
-    }
-    AsyncWebServerResponse *res = r->beginResponse(200, "text/csv", out);
+    auto pos = std::make_shared<int>(-1);
+    int cnt = trCount, head = trHead;
+    AsyncWebServerResponse *res = r->beginChunkedResponse("text/csv",
+      [pos, cnt, head](uint8_t *buf, size_t maxLen, size_t) -> size_t {
+        size_t n = 0;
+        if (*pos == -1) {
+          const char *h = "t_s,target_L,target_R,speed_L,speed_R,volt_L,volt_R,rev_L,rev_R,ms_since_cmd,link\n";
+          size_t hl = strlen(h); if (hl > maxLen) return 0;
+          memcpy(buf, h, hl); *pos = 0; return hl;
+        }
+        char line[100];
+        while (trace && *pos < cnt) {
+          Tr &e = trace[(head - cnt + *pos + TRN) % TRN];
+          int len = snprintf(line, sizeof line, "%.1f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d,%u,%u\n", e.ms / 1000.0f,
+                   e.tL / 1000.0f, e.tR / 1000.0f, e.mL / 1000.0f, e.mR / 1000.0f, e.vL / 1000.0f, e.vR / 1000.0f,
+                   e.dL < 0, e.dR < 0, e.gap, e.link);
+          if (n + len > maxLen) break;
+          memcpy(buf + n, line, len); n += len; (*pos)++;
+        }
+        return n;   // 0 = done
+      });
     res->addHeader("Content-Disposition", "attachment; filename=eksi6-trace.csv");
     r->send(res);
   });
