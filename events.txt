@@ -1,0 +1,25 @@
+eksi6 event log (seconds since start)
+505 s  RC signal LOST
+505 s  RC signal OK
+506 s  RC signal LOST
+506 s  RC signal OK
+506 s  RC signal LOST
+506 s  RC signal OK
+506 s  RC signal LOST
+506 s  RC signal OK
+507 s  RC signal LOST
+507 s  RC signal OK
+508 s  RC signal LOST
+508 s  RC signal OK
+508 s  RC signal LOST
+508 s  RC signal OK
+508 s  RC signal LOST
+508 s  RC signal OK
+509 s  RC signal LOST
+509 s  RC signal OK
+509 s  RC signal LOST
+509 s  RC signal OK
+514 s  RC signal LOST
+514 s  RC signal OK
+515 s  RC signal LOST
+515 s  RC signal OK
